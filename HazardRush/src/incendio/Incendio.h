@@ -190,6 +190,7 @@ public:
     {
         t += dt;
         // ---- mouse (clase Camera)
+        cam.ProcessMouseMovement(in.mouseX, in.mouseY);
 
         // ---- eventos de tiempo
         if (!alarma && t > 2.0f) alarma = true;
