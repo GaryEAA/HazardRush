@@ -20,7 +20,7 @@ de salida y plano de evacuacion.
 
 ## 4. Mapa de archivos
 ```
-main.cpp                    ventana, callbacks (mouse como en main_camara.txt), menu, bucle, post-proceso
+HazardRush.cpp              ventana, callbacks (mouse como en main_camara.txt), menu, bucle, post-proceso
 src/Camera.hpp              Camera de clase (Yaw/Pitch, ProcessMouseMovement, GetViewMatrix)
 src/Efectos.h               [avanzado] FBO HDR + bloom, billboards (llamas/chispas/humo), particulas
 src/Render.h  Geometria.h   cubo/esfera/cilindro/cono, pintar(...), luces al shader
@@ -43,7 +43,7 @@ res/Shader/                 vertexShader / fragmentShader (Phong + 12 luces + li
 ### PRINCIPAL = lo necesario para presentar  (version inicial: 1 piso)
 | ID | Tarea | Quien | Donde | Usa de clase | Estado en `_inicial` |
 |---|---|---|---|---|---|
-| P1 | **Camara primera persona**: mover la vista con el mouse | Gary Añanga | `Incendio.h` -> `actualizar()` (1 linea) y callback en `main.cpp` | `Camera`, `main_camara.txt` | sin mouse |
+| P1 | **Camara primera persona**: mover la vista con el mouse | Gary Añanga | `Incendio.h` -> `actualizar()` (1 linea) y callback en `HazardRush.cpp` | `Camera`, `main_camara.txt` | sin mouse |
 | P2 | **Muebles con cubos**: escritorio (con monitor centrado y teclado), silla, estante, archivador | Sin asignar | `DibujoProps.h` -> `dibujarProp()` | `MULTIPLES_CUBOS` (translate/rotate/scale), texturas | todo es caja gris |
 | P3 | **Puertas que giran** sobre la bisagra al abrirse | Sin asignar | `DibujoProps.h` -> `dibujarPuerta()` | matrices: rotate sobre un pivote | la hoja desaparece |
 | P4 | **Texturas y carteles**: elegir/ajustar texturas de suelo, pared, techo; carteles de salida | Sin asignar | `herramientas/generar_texturas.py`, `res/Texture` | texturas, UV | ya hay texturas, pero es mejorable |
