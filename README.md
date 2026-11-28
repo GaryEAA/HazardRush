@@ -48,7 +48,7 @@ res/Shader/                 vertexShader / fragmentShader (Phong + 12 luces + li
 | ID | Tarea | Quien | Donde | Usa de clase | Versión inicial | Estado |
 |---|---|---|---|---|---|---|
 | P1 | **Camara primera persona**: mover la vista con el mouse | Gary Añanga | `Incendio.h` -> `actualizar()` (1 linea) y callback en `HazardRush.cpp` | `Camera`, `main_camara.txt` | sin mouse | ✅ |
-| P2 | **Muebles con cubos**: escritorio (con monitor centrado y teclado), silla, estante, archivador | Sin asignar | `DibujoProps.h` -> `dibujarProp()` | `MULTIPLES_CUBOS` (translate/rotate/scale), texturas | todo es caja gris | ⬜ |
+| P2 | **Muebles con cubos**: escritorio (con monitor centrado y teclado), silla, estante, archivador | Alejandra Quiroz | `DibujoProps.h` -> `dibujarProp()` | `MULTIPLES_CUBOS` (translate/rotate/scale), texturas | todo es caja gris | ⬜ |
 | P3 | **Puertas que giran** sobre la bisagra al abrirse | Jadhe Sotelo | `DibujoProps.h` -> `dibujarPuerta()` | matrices: rotate sobre un pivote | la hoja desaparece | 🔄 |
 | P4 | **Texturas y carteles**: elegir/ajustar texturas de suelo, pared, techo; carteles de salida | Sin asignar | `herramientas/generar_texturas.py`, `res/Texture` | texturas, UV | ya hay texturas, pero es mejorable | ⬜ |
 | P5 | **HUD y menus**: barras, mensajes, pantalla de resultado | Sin asignar | `HUDIncendio.h`, `Menu.h` | `rectangulo()`, texto | funciona, pero falta personalizarlo | ⬜ |
