@@ -6,7 +6,7 @@ const float HUMO_DIFUSION = 0.65f;
 const float HUMO_ESCAPE = 0.35f;
 const float HUMO_SUBIDA = 0.25f;
 const float HUMO_DISIPACION = 0.0012f;
-const float HUMO_DT_MAX = 0.2f; 
+const float HUMO_DT_MAX = 0.2f;
 
 struct SistemaHumo
 {
@@ -27,6 +27,7 @@ struct SistemaHumo
         return d[p][e->idx(x, z)];
     }
 
+    // profundidad de la capa (m) en una posicion cualquiera (bilineal por celdas)
     float densidadEn(int p, float x, float z) const
     {
         float fx = x - 0.5f, fz = z - 0.5f;
@@ -57,7 +58,7 @@ struct SistemaHumo
     }
 
 private:
-    std::vector<float> cambio; 
+    std::vector<float> cambio;
 
     float pasoEntreCeldas(int p, int x, int z, int dir) const
     {

@@ -25,6 +25,7 @@
 #include "src/Escenario.h"
 #include "src/Menu.h"
 #include "src/incendio/Incendio.h"
+#include "src/PanelDebug.h"
 
 #define SCR_WIDTH 1280
 #define SCR_HEIGHT 720
@@ -83,6 +84,8 @@ int main(int argc, char** argv)
 	Recursos recursos = crearRecursos();
 	iniciarHUD();
 	iniciarTexto();
+	PanelDebug panel;
+	panel.iniciar(window);
 
 	Shader myShader("res/Shader/vertexShader.glsl", "res/Shader/fragmentShader.glsl");
 	Shader postShader("res/Shader/post.vs", "res/Shader/post.fs");
@@ -101,7 +104,7 @@ int main(int argc, char** argv)
 	float tMenu = 0.0f;
 	bool pausa = false;
 	float tras = 0.0f;
-	bool bloomOn = true;
+	bool& bloomOn = ajustes().bloom;
 
 	auto cursor = [&](bool juego)
 		{
@@ -117,6 +120,7 @@ int main(int argc, char** argv)
 			pausa = false;
 			tras = 0.0f;
 			modo = APP_JUEGO;
+			panel.abierto = false;
 			cursor(true);
 		};
 
@@ -169,7 +173,8 @@ int main(int argc, char** argv)
 			if (pulsada(GLFW_KEY_P)) pausa = !pausa;
 			if (pulsada(GLFW_KEY_R)) empezar();
 			if (pulsada(GLFW_KEY_B)) bloomOn = !bloomOn;
-			if (pulsada(GLFW_KEY_ESCAPE)) { modo = APP_MENU; cursor(false); }
+			if (pulsada(GLFW_KEY_F1)) { panel.abierto = !panel.abierto; cursor(!panel.abierto); }
+			if (pulsada(GLFW_KEY_ESCAPE)) { modo = APP_MENU; panel.abierto = false; cursor(false); }
 		}
 		else if (modo == APP_RESULTADO)
 		{
@@ -181,6 +186,7 @@ int main(int argc, char** argv)
 		if (modo == APP_JUEGO && actual)
 		{
 			Entradas entradas = leerEntradas(window);
+			if (panel.abierto) { entradas.mouseX = entradas.mouseY = 0.0f; entradas.rociar = false; }
 			float dt = pausa ? 0.0f : deltaTime;
 			tiempoSim += dt;
 			if (dt > 0.0f)
@@ -213,6 +219,7 @@ int main(int argc, char** argv)
 				dibujarTexto(myShader, "PAUSA   (P para continuar)", 0.0f, 0.05f, 4.0f, glm::vec3(1.0f), 1.0f, true);
 				terminarHUD();
 			}
+			panel.dibujar(deltaTime > 0.0f ? 1.0f / deltaTime : 0.0f);
 		}
 		else
 		{
@@ -230,6 +237,7 @@ int main(int argc, char** argv)
 		glfwPollEvents();
 	}
 
+	panel.cerrar();
 	glfwDestroyWindow(window);
 	glfwTerminate();
 	return 0;
