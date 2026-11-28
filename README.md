@@ -17,12 +17,16 @@ de salida y plano de evacuacion.
 | Clic izq. | rociar extintor |
 | B | activar/desactivar bloom |
 | P - R - Esc | pausa - reiniciar - menu |
+| F1 | panel de calibracion (ImGui) |
 
 ## 4. Mapa de archivos
 ```
 HazardRush.cpp              ventana, callbacks (mouse como en main_camara.txt), menu, bucle, post-proceso
 src/Camera.hpp              Camera de clase (Yaw/Pitch, ProcessMouseMovement, GetViewMatrix)
 src/Efectos.h               [avanzado] FBO HDR + bloom, billboards (llamas/chispas/humo), particulas
+src/Ajustes.h               valores ajustables en vivo (multiplicadores) + #define PANEL_DEBUG (0 = version final sin panel)
+src/PanelDebug.h            panel ImGui (F1): sliders de calibracion y estado en solo lectura
+vendor/imgui/               Dear ImGui (de clase). Include dir: $(ProjectDir)vendor\imgui
 src/Render.h  Geometria.h   cubo/esfera/cilindro/cono, pintar(...), luces al shader
 src/HUD.h Texto.h Menu.h    HUD 2D, texto (stb_easy_font), menus
 src/incendio/
@@ -45,10 +49,10 @@ res/Shader/                 vertexShader / fragmentShader (Phong + 12 luces + li
 |---|---|---|---|---|---|---|
 | P1 | **Camara primera persona**: mover la vista con el mouse | Gary Añanga | `Incendio.h` -> `actualizar()` (1 linea) y callback en `HazardRush.cpp` | `Camera`, `main_camara.txt` | sin mouse | ✅ |
 | P2 | **Muebles con cubos**: escritorio (con monitor centrado y teclado), silla, estante, archivador | Sin asignar | `DibujoProps.h` -> `dibujarProp()` | `MULTIPLES_CUBOS` (translate/rotate/scale), texturas | todo es caja gris | ⬜ |
-| P3 | **Puertas que giran** sobre la bisagra al abrirse | Jadhe Sotelo | `DibujoProps.h` -> `dibujarPuerta()` | matrices: rotate sobre un pivote | la hoja desaparece | ⬜ |
+| P3 | **Puertas que giran** sobre la bisagra al abrirse | Jadhe Sotelo | `DibujoProps.h` -> `dibujarPuerta()` | matrices: rotate sobre un pivote | la hoja desaparece | 🔄 |
 | P4 | **Texturas y carteles**: elegir/ajustar texturas de suelo, pared, techo; carteles de salida | Sin asignar | `herramientas/generar_texturas.py`, `res/Texture` | texturas, UV | ya hay texturas, pero es mejorable | ⬜ |
 | P5 | **HUD y menus**: barras, mensajes, pantalla de resultado | Sin asignar | `HUDIncendio.h`, `Menu.h` | `rectangulo()`, texto | funciona, pero falta personalizarlo | ⬜ |
-| P6 | **Fuego que se propaga + humo que se difunde** | Miguel Clavo | `Fuego.h`, `Humo.h` | - (logica) | arde solo el origen y el humo no se difunde | ✅ |
+| P6 | **Fuego que se propaga + humo que se difunde** | Miguel Clavo | `Fuego.h`, `Humo.h` | - (logica) | arde solo el origen y el humo no se difunde | 🔄 |
 | P7 | Integracion, balance (dificultad) y prueba de 5 partidas completas | Sin asignar | `Incendio.h` | (depende de que las partes anteriores estén terminadas) | - | ⬜ |
 
 **Presentable =** P1-P7: un piso procedural distinto en cada partida, primera persona, muebles y puertas con tu modelado, fuego que se
@@ -66,7 +70,8 @@ propaga, humo, alarma, menu con dificultad y resultado. Los **niveles de dificul
 | O7 | **Extintor**: tomarlo (E) y rociar (clic) | Sin asignar | `Incendio.h` -> `usarExtintor` | 🐱 | ⬜ |
 | O8 | **Puertas cortafuego** que se cierran solas, puertas atascadas/bloqueadas | Sin asignar | `Incendio.h` -> `actualizarPuertas`, `Generador.h` -> `bloquear` | 🐱 | ⬜ |
 | O9 | Mas variacion del generador (tipos de sala, distribucion de muebles) | Sin asignar | `Generador.h` | 🐱 | ⬜ |
-| O10 | **Siguiente escenario**: Sismo (reusa Jugador, HUD, menus; solo cambia la simulacion) | No hay valiente | clase `Escenario` | 💀 | ⬜ |
+| O10 | **Panel ImGui de calibracion** (F1): sliders para ajustar la dificultad sin recompilar. Ver `PASO_A_PASO_ImGui.md` | Gary Añanga | `vendor/imgui`, `Ajustes.h`, `PanelDebug.h`, `main.cpp` | 🐱 | ✅ |
+| O11 | **Siguiente escenario**: Sismo (reusa Jugador, HUD, menus; solo cambia la simulacion) | No hay valiente | clase `Escenario` | 💀 | ⬜ |
 
 ### Orden y dependencias
 ```
@@ -86,14 +91,15 @@ O1 (pisos) -> O8 (cortafuego en nucleos) ;  O3 depende de P6 ;  O4/O5/O6/O7 son 
 - **Efectos:** bloom (HDR + blur gaussiano), llamas procedurales, chispas y humo.
 
 ## Parámetros para ajustar la dificultad
+Con el panel ImGui (**F1** en partida) casi todos se ajustan **en vivo** como multiplicadores; al encontrar un valor bueno, se pasa al código con el botón *Imprimir en consola*. El menu de dificultad (Facil/Normal/Dificil) se mantiene: define lo estructural (pisos, bloqueos, visibilidad) y el panel solo afina encima.
 | Parámetro | Valor | Archivo |
 |---|---|---|
-| Velocidad del fuego (Lenta/Normal/Rapida) | x0.8 / x1.4 / x2.4 | `Incendio.h` (`vel[3]`) |
+| Velocidad del fuego (Lenta/Normal/Rapida) | x0.8 / x1.4 / x2.4 (panel: x0.2–3) | `Incendio.h` (`vel[3]`) |
 | Tiempo de fuego previo a la alarma | 25 / 40 / 60 s | `Incendio.h` (`previo[3]`) |
 | Humo producido (visibilidad 0/1/2) | x1.0 / x1.5 / x2.2 | `Incendio.h` (`fh[3]`), `Fuego.h` |
 | Ductos de ventilacion empiezan a los | 80 / 60 / 45 s | `Incendio.h` (`tV[3]`) |
-| Calor transmitido | `0.22 * intens * (1 - d/4)^2` por s | `Fuego.h` |
-| Consumo de combustible | `0.35 * intensidad` por s | `Fuego.h` |
+| Calor transmitido | `kCalor (0.22) * intens * (1 - d/4)^2` por s | `Fuego.h` (`kCalor`) |
+| Consumo de combustible | `kConsumo (0.35) * intensidad` por s | `Fuego.h` (`kConsumo`) |
 | Daño humo / fuego | `5.5 h^2 + 1.2 h` / `16 * calor` por s | `Incendio.h` -> `actualizarJugadorDano` |
 | Velocidades | camina 2.6, corre 4.3, agachado 1.35 (m/s) | `Incendio.h` -> `moverJugador` |
 | Corte de luz | entre 16 y 28 s | `Incendio.h` (`tCorte`) |
