@@ -2,6 +2,10 @@
 
 #include "Humo.h"
 
+const float FUEGO_ALCANCE = 4.0f;
+const float FLASHOVER_HUMO = 0.45f;
+const float FLASHOVER_FUEGO = 0.5f;
+
 struct SistemaFuego
 {
     Edificio* e = nullptr;
@@ -85,24 +89,12 @@ struct SistemaFuego
                     continue;
                 }
                 if (!pr.inflamable || pr.estado == 2) continue;
+
                 float q = 0.0f;
 
-                focos.clear();
                 for (const Foco& f : focos)
-                {
-                    float dx = pr.pos.x - f.x, dz = pr.pos.z - f.z;
-                    float d = std::sqrt(dx * dx + dz * dz);
-                    if (d > 4.0f || d < 0.01f) continue;
-                    if (!lineaLibre(p, f.x, f.z, pr.pos.x, pr.pos.z)) continue;
-                    float k = 1.0f - d / 4.0f;
-                    q += f.q * k * k * kCalor;
-                }
-                // gas caliente de la sala
-                int xi = (int)std::floor(pr.pos.x), zi = (int)std::floor(pr.pos.z);
-                float dens = humo.en(p, xi, zi);
-                float zi_ = pr.zona >= 0 ? intensZona[pr.zona] : 0.0f;
-                if (false && dens > 0.45f && zi_ > 0.5f)
-                    q += 0.035f * (dens - 0.4f) * (dens - 0.4f) * 4.0f * std::min(zi_, 3.0f);
+                    q += calorRadiante(p, f.x, f.z, f.q, pr.pos.x, pr.pos.z);
+                q += calorGasCaliente(p, pr, humo);
                 pr.calor += q * dt * velocidad;
                 // enfriamiento lento
                 pr.calor = std::max(0.0f, pr.calor - 0.004f * dt);
@@ -133,6 +125,27 @@ struct SistemaFuego
                 if (pu.intens >= 1.0f) { pu.quemada = true; pu.abierta = pu.objetivo = 1.0f; pu.atascada = false; }
             }
         }
+    }
+
+    float calorRadiante(int p, float fx, float fz, float q, float x, float z) const
+    {
+        float dx = x - fx, dz = z - fz;
+        float d = std::sqrt(dx * dx + dz * dz);
+        if (d > FUEGO_ALCANCE || d < 0.01f) return 0.0f;
+        if (!lineaLibre(p, fx, fz, x, z)) return 0.0f;
+        float k = 1.0f - d / FUEGO_ALCANCE;
+        return q * k * k * kCalor;
+    }
+
+    float calorGasCaliente(int p, const Prop& pr, const SistemaHumo& humo) const
+    {
+        if (pr.zona < 0) return 0.0f;
+        int xi = (int)std::floor(pr.pos.x), zi = (int)std::floor(pr.pos.z);
+        float dens = humo.en(p, xi, zi);
+        float fuegoSala = intensZona[pr.zona];
+        if (dens <= FLASHOVER_HUMO || fuegoSala <= FLASHOVER_FUEGO) return 0.0f;
+        float exceso = dens - 0.4f;
+        return 0.035f * exceso * exceso * 4.0f * std::min(fuegoSala, 3.0f);
     }
 
     void humoDe(SistemaHumo& humo, int p, const Prop& pr, float dt) const
