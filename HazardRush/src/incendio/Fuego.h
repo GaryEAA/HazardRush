@@ -7,6 +7,7 @@ struct SistemaFuego
     Edificio* e = nullptr;
     float velocidad = 1.0f;
     float factorHumo = 1.0f;     // visibilidad: 1.0 / 1.5 / 2.2
+    float kCalor = 0.22f, kConsumo = 0.35f;
     int ardiendo = 0;
     std::vector<float> intensZona;   // suma de intensidades por zona
 
@@ -78,7 +79,7 @@ struct SistemaFuego
                 {
                     // crece mientras haya combustible
                     pr.intens = std::min(1.0f, pr.intens + dt * velocidad * 0.07f * (0.35f + pr.intens));
-                    pr.comb -= pr.intens * dt * 0.35f;
+                    pr.comb -= pr.intens * dt * kConsumo;
                     humoDe(humo, p, pr, dt);
                     if (pr.comb <= 0.0f) { pr.estado = 2; pr.intens = 0.0f; }
                     continue;
@@ -94,7 +95,7 @@ struct SistemaFuego
                     if (d > 4.0f || d < 0.01f) continue;
                     if (!lineaLibre(p, f.x, f.z, pr.pos.x, pr.pos.z)) continue;
                     float k = 1.0f - d / 4.0f;
-                    q += f.q * k * k * 0.22f;
+                    q += f.q * k * k * kCalor;
                 }
                 // gas caliente de la sala
                 int xi = (int)std::floor(pr.pos.x), zi = (int)std::floor(pr.pos.z);

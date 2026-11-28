@@ -2,6 +2,7 @@
 
 #include "../Escenario.h"
 #include "../Efectos.h"
+#include "../Ajustes.h"    
 #include "Edificio.h"
 #include "Generador.h"
 #include "Jugador.h"
@@ -33,6 +34,7 @@ public:
     float t = 0.0f;
     bool alarma = false, energia = true;
     float tCorte = 20.0f;
+    float velBase = 1.0f, humoBase = 1.0f;
     std::string salidaUsada;
     float danoHumo = 0.0f, danoFuego = 0.0f;
     float tMensaje = 0.0f; std::string mensaje;
@@ -140,7 +142,11 @@ public:
         humo.iniciar(edificio);
         float vel[3] = { 0.8f, 1.4f, 2.4f };
         fuego.iniciar(edificio, vel[std::max(0, std::min(2, d.fuego))]);
-        { float fh[3] = { 1.0f, 1.5f, 2.2f }; fuego.factorHumo = fh[std::max(0, std::min(2, d.visibilidad))]; }
+        {
+            float fh[3] = { 1.0f, 1.5f, 2.2f };
+            fuego.factorHumo = fh[std::max(0, std::min(2, d.visibilidad))];
+            velBase = fuego.velocidad; humoBase = fuego.factorHumo; aplicarAjustes();
+        }
         elegirOrigenFuego(pStart, sx, sz);
         // el incendio ya lleva un rato cuando suena la alarma (mas tiempo = mas dificil)
         { float previo[3] = { 25.0f, 40.0f, 60.0f }; float tp = previo[std::max(0, std::min(2, d.fuego))]; for (float x = 0; x < tp; x += 0.1f) { fuego.actualizar(0.1f, humo); humo.actualizar(0.1f); } }
@@ -194,18 +200,19 @@ public:
 
         // ---- eventos de tiempo
         if (!alarma && t > 2.0f) alarma = true;
-        if (energia && t > tCorte) { energia = false; mensajeTemporal("SE CORTO LA LUZ - enciende tu linterna [F]", 4.0f); }
+        if (energia && t > tCorte + ajustes().corteExtra) { energia = false; mensajeTemporal("SE CORTO LA LUZ - enciende tu linterna [F]", 4.0f); }
         if (tMensaje > 0) tMensaje -= dt;
 
         if (est == JUGANDO) moverJugador(in, dt);
 
         // ---- simulacion
+        aplicarAjustes();
         fuego.actualizar(dt, humo);
         humo.actualizar(dt);
         // ductos de ventilacion: pasado un tiempo reparten humo por todo el edificio (quedarse escondido ya no sirve xd)
         {
             float tV[3] = { 80.0f, 60.0f, 45.0f };
-            float t0 = tV[std::max(0, std::min(2, dif.fuego))];
+            float t0 = tV[std::max(0, std::min(2, dif.fuego))] * ajustes().ventMult;
             if (t > t0)
             {
                 float r = 0.0035f * fuego.factorHumo * (1.0f + (t - t0) / 60.0f) * dt;
@@ -224,15 +231,35 @@ public:
         emitirParticulas(dt);
         float techo = jug.piso * ALTO_PISO + ALTO_LIBRE;
         particulas.actualizar(dt, techo);
+        llenarInfo();
         comprobarFin();
         armarAmbiente();
+    }
+
+    void aplicarAjustes()
+    {
+        const Ajustes& a = ajustes();
+        fuego.velocidad = velBase * a.velFuego;
+        fuego.factorHumo = humoBase * a.humo;
+        fuego.kCalor = a.kCalor;
+        fuego.kConsumo = a.kConsumo;
+    }
+
+    void llenarInfo()
+    {
+        InfoDebug& i = ajustes().info;
+        i.piso = jug.piso; i.nPisos = edificio.nPisos; i.salud = jug.salud; i.t = t;
+        i.energia = energia; i.alarma = alarma;
+        int n = 0;
+        for (int p = 0; p < edificio.nPisos; p++) for (const Prop& pr : edificio.pisos[p].props) if (pr.estado == 1) n++;
+        i.ardiendo = n;
     }
 
     void moverJugador(const Entradas& in, float dt)
     {
         jug.agachado = in.agachar;
         jug.corriendo = in.correr && !jug.agachado && jug.resistencia > 1.0f && (in.avance != 0 || in.lateral != 0);
-        float vel = jug.agachado ? 1.35f : (jug.corriendo ? 4.3f : 2.6f);
+        float vel = (jug.agachado ? 1.35f : (jug.corriendo ? 4.3f : 2.6f)) * ajustes().velCamina;
         glm::vec3 f(cam.Front.x, 0, cam.Front.z); f = glm::normalize(f);
         glm::vec3 r(cam.Right.x, 0, cam.Right.z); r = glm::normalize(r);
         glm::vec3 dir = f * in.avance + r * in.lateral;
@@ -365,11 +392,12 @@ public:
         float expo = limitar((ojosRel - bottom) / 0.5f, 0.0f, 1.0f);
         float humoJ = dens * expo;
         float calor = fuego.calorEn(p, jug.pos.x, jug.pos.z, humo);
-        float dmgHumo = 5.5f * humoJ * humoJ + 1.2f * humoJ;
-        float dmgFuego = 16.0f * calor;
+        float dmgHumo = (5.5f * humoJ * humoJ + 1.2f * humoJ) * ajustes().danoHumo;
+        float dmgFuego = 16.0f * calor * ajustes().danoFuego;
         danoHumo += dmgHumo * dt; danoFuego += dmgFuego * dt;
-        jug.salud -= (dmgHumo + dmgFuego) * dt;
+        if (!ajustes().invulnerable) jug.salud -= (dmgHumo + dmgFuego) * dt;
         if (humoJ > 0.25f) tiempoEnHumo += dt;
+        ajustes().info.humoJ = humoJ; ajustes().info.calor = calor;
         datos.humo = humoJ;
         amb.humoJugador = humoJ;
         if (jug.salud <= 0.0f)
