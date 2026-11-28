@@ -48,7 +48,7 @@ res/Shader/                 vertexShader / fragmentShader (Phong + 12 luces + li
 | P3 | **Puertas que giran** sobre la bisagra al abrirse | Sin asignar | `DibujoProps.h` -> `dibujarPuerta()` | matrices: rotate sobre un pivote | la hoja desaparece | ⬜ |
 | P4 | **Texturas y carteles**: elegir/ajustar texturas de suelo, pared, techo; carteles de salida | Sin asignar | `herramientas/generar_texturas.py`, `res/Texture` | texturas, UV | ya hay texturas, pero es mejorable | ⬜ |
 | P5 | **HUD y menus**: barras, mensajes, pantalla de resultado | Sin asignar | `HUDIncendio.h`, `Menu.h` | `rectangulo()`, texto | funciona, pero falta personalizarlo | ⬜ |
-| P6 | **Fuego que se propaga + humo que se difunde** | Miguel Clavo | `Fuego.h`, `Humo.h` | - (logica) | arde solo el origen y el humo no se difunde | ⬜ |
+| P6 | **Fuego que se propaga + humo que se difunde** | Miguel Clavo | `Fuego.h`, `Humo.h` | - (logica) | arde solo el origen y el humo no se difunde | ✅ |
 | P7 | Integracion, balance (dificultad) y prueba de 5 partidas completas | Sin asignar | `Incendio.h` | (depende de que las partes anteriores estén terminadas) | - | ⬜ |
 
 **Presentable =** P1-P7: un piso procedural distinto en cada partida, primera persona, muebles y puertas con tu modelado, fuego que se
