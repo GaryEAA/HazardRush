@@ -432,6 +432,7 @@ public:
         float dirC = -dirF;                              // hacia dentro desde el pasillo
         auto pegadoFondo = [&](float prof) { return zFondo + dirF * prof; };
         auto pegadoPas = [&](float prof) { return zCor + dirC * prof; };
+        int rotF = lado < 0 ? 0 : 2;
 
         if (tipo == S_OFICINA)
         {
@@ -442,12 +443,12 @@ public:
                     if (az.siguiente() < 0.85f)
                     {
                         float zc = lado < 0 ? zf : e.D - zf;
-                        estacion(p, xx, zc, (zf < 3.0f) ? rot0 : (rot0 ^ 2) % 4 == rot0 ? rot0 : rot0, zid);
+                        estacion(p, xx, zc, rot0, zid);
                     }
             // mobiliario de pared
             if (az.siguiente() < 0.8f) poner(p, PR_ARCHIVADOR, x0 + 0.5f, pegadoFondo(0.4f) + dirF * 0.6f, 0.5f, 0.6f, 0, true, true, 30.0f, 0.9f, 1.0f, true, zid);
             if (az.siguiente() < 0.8f) poner(p, PR_PLANTA, x1 - 0.5f, pegadoFondo(0.5f), 0.5f, 0.5f, 0, true, true, 10.0f, 1.6f, 0.7f, true, zid);
-            if (az.siguiente() < 0.5f) poner(p, PR_IMPRESORA, x1 - 1.3f, pegadoFondo(0.45f), 0.6f, 0.5f, 0, true, true, 12.0f, 1.2f, 1.4f, true, zid);
+            if (az.siguiente() < 0.5f) poner(p, PR_IMPRESORA, x1 - 1.3f, pegadoFondo(0.45f), 0.6f, 0.5f, rotF, true, true, 12.0f, 1.2f, 1.4f, true, zid);
             poner(p, PR_BASURERO, x0 + 0.4f, pegadoPas(0.35f), 0.3f, 0.3f, 0, false, true, 5.0f, 0.5f, 1.0f, true, zid);
         }
         else if (tipo == S_REUNION)
@@ -462,8 +463,8 @@ public:
         }
         else if (tipo == S_COCINA)
         {
-            poner(p, PR_REFRIGERADOR, x0 + 0.5f, pegadoFondo(0.45f), 0.7f, 0.7f, 0, true, false, 0.0f, 9.0f, 0.5f, true, zid);
-            poner(p, PR_MESON, x0 + 2.1f, pegadoFondo(0.4f), 2.2f, 0.7f, 0, true, true, 25.0f, 1.3f, 1.2f, true, zid);
+            poner(p, PR_REFRIGERADOR, x0 + 0.5f, pegadoFondo(0.45f), 0.7f, 0.7f, rotF, true, false, 0.0f, 9.0f, 0.5f, true, zid);
+            poner(p, PR_MESON, x0 + 2.1f, pegadoFondo(0.4f), 2.2f, 0.7f, rotF, true, true, 25.0f, 1.3f, 1.2f, true, zid);
             poner(p, PR_DISPENSADOR, x1 - 0.5f, pegadoFondo(0.4f), 0.4f, 0.4f, 0, true, false, 0.0f, 9.0f, 0.4f, true, zid);
             float mz = (zA + zB) * 0.5f;
             poner(p, PR_MESA_REUNION, cx, mz + dirF * 0.3f, 1.8f, 1.0f, 0, true, true, 35.0f, 1.0f, 1.0f, true, zid);
@@ -479,8 +480,9 @@ public:
         }
         else if (tipo == S_BANO)
         {
-            for (float xx = x0 + 0.8f; xx < x1 - 0.5f; xx += 1.1f)
-                poner(p, PR_CUBICULO, xx, pegadoFondo(0.6f), 1.0f, 1.2f, 0, true, false, 0.0f, 9.0f, 0.2f, true, zid);
+            int d = (x0 == 0) ? -1 : 1;   // 1: pared izquierda, -1: derecha (evita ventanas)
+            for (int k = 0; k < 4; k++)
+                poner(p, PR_CUBICULO, (d > 0 ? x0 : x1) + d * 0.67f, zFondo + dirF * (0.57f + k), 1.2f, 1.0f, d > 0 ? 1 : 3, true, false, 0.0f, 9.0f, 0.2f, false, zid);
             for (float xx = x0 + 1.0f; xx < x1 - 0.8f; xx += 1.2f)
                 poner(p, PR_LAVAMANOS, xx, pegadoPas(0.33f), 0.7f, 0.5f, lado < 0 ? 2 : 0, true, false, 0.0f, 9.0f, 0.2f, true, zid);
         }
