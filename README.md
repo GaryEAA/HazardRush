@@ -48,11 +48,11 @@ res/Shader/                 vertexShader / fragmentShader (Phong + 12 luces + li
 | ID | Tarea | Quien | Donde | Usa de clase | Versión inicial | Estado |
 |---|---|---|---|---|---|---|
 | P1 | **Camara primera persona**: mover la vista con el mouse | Gary Añanga | `Incendio.h` -> `actualizar()` (1 linea) y callback en `HazardRush.cpp` | `Camera`, `main_camara.txt` | sin mouse | ✅ |
-| P2 | **Muebles con cubos**: escritorio (con monitor centrado y teclado), silla, estante, archivador | Alejandra Quiroz | `DibujoProps.h` -> `dibujarProp()` | `MULTIPLES_CUBOS` (translate/rotate/scale), texturas | todo es caja gris | ⬜ |
-| P3 | **Puertas que giran** sobre la bisagra al abrirse | Jadhe Sotelo | `DibujoProps.h` -> `dibujarPuerta()` | matrices: rotate sobre un pivote | la hoja desaparece | 🔄 |
-| P4 | **Texturas y carteles**: elegir/ajustar texturas de suelo, pared, techo; carteles de salida | Sin asignar | `herramientas/generar_texturas.py`, `res/Texture` | texturas, UV | ya hay texturas, pero es mejorable | ⬜ |
-| P5 | **HUD y menus**: barras, mensajes, pantalla de resultado | Sin asignar | `HUDIncendio.h`, `Menu.h` | `rectangulo()`, texto | funciona, pero falta personalizarlo | ⬜ |
-| P6 | **Fuego que se propaga + humo que se difunde** | Miguel Clavo | `Fuego.h`, `Humo.h` | - (logica) | arde solo el origen y el humo no se difunde | 🔄 |
+| P2 | **Muebles con cubos**: escritorio (con monitor centrado y teclado), silla, estante, archivador | Alejandra Quiroz | `DibujoProps.h` -> `dibujarProp()` | `MULTIPLES_CUBOS` (translate/rotate/scale), texturas | todo es caja gris | ✅ |
+| P3 | **Puertas que giran** sobre la bisagra al abrirse | Jadhe Sotelo | `DibujoProps.h` -> `dibujarPuerta()` | matrices: rotate sobre un pivote | la hoja desaparece | ✅ |
+| P4 | **Texturas y carteles**: elegir/ajustar texturas de suelo, pared, techo; carteles de salida | Alexander Gabino | `herramientas/generar_texturas.py`, `res/Texture` | texturas, UV | ya hay texturas, pero es mejorable | ✅ |
+| P5 | **HUD y menus**: barras, mensajes, pantalla de resultado | Jhon Velasquez | `HUDIncendio.h`, `Menu.h` | `rectangulo()`, texto | funciona, pero falta personalizarlo | 🔄 |
+| P6 | **Fuego que se propaga + humo que se difunde** | Miguel Clavo | `Fuego.h`, `Humo.h` | - (logica) | arde solo el origen y el humo no se difunde | ✅ |
 | P7 | Integracion, balance (dificultad) y prueba de 5 partidas completas | Sin asignar | `Incendio.h` | (depende de que las partes anteriores estén terminadas) | - | ⬜ |
 
 **Presentable =** P1-P7: un piso procedural distinto en cada partida, primera persona, muebles y puertas con tu modelado, fuego que se
@@ -65,12 +65,12 @@ propaga, humo, alarma, menu con dificultad y resultado. Los **niveles de dificul
 | O2 | **Bloom** (framebuffer HDR, extraer brillo, blur gaussiano ping-pong) | Sin asignar | `Efectos.h` -> `PostProceso::terminar` | 🦁 | ⬜ |
 | O3 | **Llamas procedurales** (shader) + **chispas y humo** (particulas) | Sin asignar | `fragmentShader.glsl` modo 7, `Efectos.h` | 🦁 | ⬜ |
 | O4 | **Linterna** (spot) + **corte de luz** + luces de emergencia | Sin asignar | shader (`linternaOn`), `Incendio.h` | 🐱 | ⬜ |
-| O5 | **Mas muebles**: sofa, mesa de reuniones, planta, impresora, servidores con LEDs, cocina, baños... | Sin asignar | `DibujoProps.h` | 🐣 | ⬜ |
+| O5 | **Mas muebles**: sofa, mesa de reuniones, planta, impresora, servidores con LEDs, cocina, baños... | Jadhe Sotelo | `DibujoProps.h` | 🐣 | ✅ |
 | O6 | **Plano de evacuacion** (tecla M) | Sin asignar | `HUDIncendio.h` -> `dibujarPlano` | 🐱 | ⬜ |
 | O7 | **Extintor**: tomarlo (E) y rociar (clic) | Sin asignar | `Incendio.h` -> `usarExtintor` | 🐱 | ⬜ |
 | O8 | **Puertas cortafuego** que se cierran solas, puertas atascadas/bloqueadas | Sin asignar | `Incendio.h` -> `actualizarPuertas`, `Generador.h` -> `bloquear` | 🐱 | ⬜ |
 | O9 | Mas variacion del generador (tipos de sala, distribucion de muebles) | Sin asignar | `Generador.h` | 🐱 | ⬜ |
-| O10 | **Panel ImGui de calibracion** (F1): sliders para ajustar la dificultad sin recompilar. Ver `PASO_A_PASO_ImGui.md` | Gary Añanga | `vendor/imgui`, `Ajustes.h`, `PanelDebug.h`, `main.cpp` | 🐱 | ✅ |
+| O10 | **Panel ImGui de calibracion** (F1): sliders para ajustar la dificultad sin recompilar | Gary Añanga | `vendor/imgui`, `Ajustes.h`, `PanelDebug.h`, `main.cpp` | 🐱 | ✅ |
 | O11 | **Siguiente escenario**: Sismo (reusa Jugador, HUD, menus; solo cambia la simulacion) | No hay valiente | clase `Escenario` | 💀 | ⬜ |
 
 ### Orden y dependencias
