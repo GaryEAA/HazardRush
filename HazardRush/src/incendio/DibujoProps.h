@@ -76,6 +76,103 @@ inline void dibujarProp(Shader& s, const Recursos& r, const Prop& pr, float t, b
 
     switch (pr.tipo)
     {
+    case PR_ESCRITORIO:
+    {
+        const glm::vec3 oscuro(0.19f, 0.20f, 0.23f);
+
+        // Tablero de madera y cuatro patas.
+        b.caja(0, 0.66f, 0, lx, 0.06f, lz, glm::vec3(0.93f), T.madera);
+        for (float x : { -0.43f, 0.43f })
+        {
+            for (float z : { -0.39f, 0.39f })
+                b.caja(x * lx, 0, z * lz, 0.06f, 0.66f, 0.06f, oscuro, T.metal);
+        }
+
+        // Monitor centrado a lo ancho, con la pantalla hacia la silla.
+        const float zMonitor = -0.23f * lz;
+        b.caja(0, 0.72f, zMonitor, 0.23f * lx, 0.025f, 0.25f * lz, oscuro, T.blanco);
+        b.caja(0, 0.745f, zMonitor, 0.035f * lx, 0.10f, 0.05f, oscuro, T.blanco);
+        b.caja(0, 0.84f, zMonitor, 0.40f * lx, 0.30f, 0.045f, oscuro, T.blanco);
+
+        const glm::vec3 pantalla = energia
+            ? glm::vec3(0.13f, 0.38f, 0.55f)
+            : glm::vec3(0.05f);
+        b.caja(0, 0.86f, zMonitor + 0.024f, 0.37f * lx, 0.26f, 0.008f, pantalla, T.blanco);
+
+        // Teclado con tres filas de teclas.
+        const float zTeclado = 0.20f * lz;
+        b.caja(0, 0.72f, zTeclado, 0.34f * lx, 0.018f, 0.23f * lz, oscuro, T.blanco);
+        for (int fila = -1; fila <= 1; ++fila)
+        {
+            const float zTeclas = zTeclado + static_cast<float>(fila) * 0.062f * lz;
+            for (int tecla = 0; tecla < 10; ++tecla)
+            {
+                const float xTecla = (static_cast<float>(tecla) - 4.5f) * 0.031f * lx;
+                b.caja(xTecla, 0.738f, zTeclas, 0.025f * lx, 0.006f, 0.048f * lz,
+                    glm::vec3(0.64f), T.blanco);
+            }
+        }
+        break;
+    }
+    case PR_SILLA:
+    {
+        const glm::vec3 tapiz(0.37f, 0.45f, 0.62f);
+        const glm::vec3 estructura(0.25f);
+
+        // Patas, asiento y respaldo.
+        for (float x : { -0.37f, 0.37f })
+        {
+            for (float z : { -0.37f, 0.37f })
+                b.caja(x * lx, 0, z * lz, 0.09f * lx, 0.40f, 0.09f * lz, estructura, T.metal);
+        }
+        b.caja(0, 0.40f, 0, 0.92f * lx, 0.07f, 0.92f * lz, tapiz, T.tela);
+
+        for (float x : { -0.34f, 0.34f })
+            b.caja(x * lx, 0.47f, 0.37f * lz, 0.09f * lx, 0.35f, 0.09f * lz, estructura, T.metal);
+
+        b.caja(0, 0.65f, 0.37f * lz, 0.88f * lx, 0.26f, 0.15f * lz, tapiz, T.tela);
+        break;
+    }
+    case PR_ESTANTE:
+    {
+        const glm::vec3 madera(0.88f, 0.79f, 0.69f);
+
+        // Laterales, fondo y repisas.
+        b.caja(-0.46f * lx, 0, 0, 0.08f * lx, 1.65f, lz, madera, T.madera);
+        b.caja(0.46f * lx, 0, 0, 0.08f * lx, 1.65f, lz, madera, T.madera);
+        b.caja(0, 0, -0.46f * lz, 0.84f * lx, 1.65f, 0.08f * lz, madera, T.madera);
+
+        for (float y : { 0.08f, 0.47f, 0.86f, 1.25f, 1.59f })
+            b.caja(0, y, 0.04f * lz, 0.84f * lx, 0.06f, 0.92f * lz, madera, T.madera);
+        break;
+    }
+    case PR_ARCHIVADOR:
+    {
+        const glm::vec3 cuerpo(0.24f, 0.29f, 0.34f);
+        const glm::vec3 azul(0.38f, 0.58f, 0.74f);
+        const glm::vec3 plata(0.88f, 0.91f, 0.94f);
+        const glm::vec3 etiqueta(0.98f, 0.85f, 0.58f);
+
+        b.caja(0, 0, 0, 0.88f * lx, 0.05f, 0.80f * lz, cuerpo, T.metal);
+        b.caja(0, 0.05f, 0, lx, 1.02f, 0.84f * lz, cuerpo, T.metal);
+        b.caja(0, 1.07f, 0, lx, 0.035f, lz, plata, T.metal);
+
+        // Cajones en ambas caras para las oficinas a cada lado del pasillo.
+        for (float lado : { -1.0f, 1.0f })
+        {
+            for (int cajon = 0; cajon < 3; ++cajon)
+            {
+                const float y = 0.10f + static_cast<float>(cajon) * 0.32f;
+                b.caja(0, y, lado * 0.44f * lz, 0.90f * lx, 0.28f, 0.06f * lz,
+                    azul, T.blanco);
+                b.caja(0, y + 0.15f, lado * 0.48f * lz, 0.44f * lx, 0.04f, 0.04f * lz,
+                    plata, T.blanco);
+                b.caja(0, y + 0.07f, lado * 0.475f * lz, 0.28f * lx, 0.04f, 0.015f * lz,
+                    etiqueta, T.blanco);
+            }
+        }
+        break;
+    }
     default:
         b.caja(0, 0, 0, lx, (pr.tipo == PR_COLUMNA ? ALTO_LIBRE : 0.9f), lz, glm::vec3(0.55f), T.metal);
     }
