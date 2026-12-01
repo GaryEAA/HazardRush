@@ -150,6 +150,42 @@ struct DibujoEdificio
             caja(L.m, i - g, y0, za - g, i + g, y0 + ALTO_PISO, zb + g, 2.0f);
             if (mat == 0) { caja(mp.lotes[L_ZOCALO].m, i - g - 0.012f, y0, za - g - 0.012f, i + g + 0.012f, y0 + 0.12f, zb + g + 0.012f, 1.0f); }
         };
+        // ---- ventanas centradas por sala
+        auto fachadaConVentanas = [&](bool horiz, int fijo, int a, int b)
+            {
+                Lote& F = mp.lotes[L_FACHADA];
+                const float ALF = 0.95f, DIN = 2.2f;
+                int w = b - a;
+                int n = (w < 2) ? 0 : std::max(1, w / 3);
+                float cursor = a - g;
+                for (int k = 0; k < n; k++)
+                {
+                    float ranura = (float)w / n;
+                    float centro = a + ranura * (k + 0.5f);
+                    float ancho = std::min(2.2f, std::max(1.4f, ranura - 1.2f));
+                    float wa = centro - ancho * 0.5f, wb = centro + ancho * 0.5f;
+                    if (horiz)
+                    {
+                        caja(F.m, cursor, y0, fijo - g, wa, y0 + ALTO_PISO, fijo + g, 2.0f);                 // pilar
+                        caja(F.m, wa, y0, fijo - g, wb, y0 + ALF, fijo + g, 2.0f);                           // bajo la ventana
+                        caja(F.m, wa, y0 + DIN, fijo - g, wb, y0 + ALTO_PISO, fijo + g, 2.0f);               // sobre la ventana
+                        cara(mp.lotes[L_VIDRIO].m, { wa, y0 + ALF, (float)fijo }, { wb, y0 + ALF, (float)fijo },
+                            { wb, y0 + DIN, (float)fijo }, { wa, y0 + DIN, (float)fijo }, { 0, 0, 1 }, 2.0f);
+                    }
+                    else
+                    {
+                        caja(F.m, fijo - g, y0, cursor, fijo + g, y0 + ALTO_PISO, wa, 2.0f);
+                        caja(F.m, fijo - g, y0, wa, fijo + g, y0 + ALF, wb, 2.0f);
+                        caja(F.m, fijo - g, y0 + DIN, wa, fijo + g, y0 + ALTO_PISO, wb, 2.0f);
+                        cara(mp.lotes[L_VIDRIO].m, { (float)fijo, y0 + ALF, wb }, { (float)fijo, y0 + ALF, wa },
+                            { (float)fijo, y0 + DIN, wa }, { (float)fijo, y0 + DIN, wb }, { 1, 0, 0 }, 2.0f);
+                    }
+                    cursor = wb;
+                }
+                if (horiz) caja(F.m, cursor, y0, fijo - g, b + g, y0 + ALTO_PISO, fijo + g, 2.0f);
+                else       caja(F.m, fijo - g, y0, cursor, fijo + g, y0 + ALTO_PISO, b + g, 2.0f);
+            };
+
         for (int j = 0; j <= e.D; j++)
         {
             int x = 0;
@@ -157,21 +193,17 @@ struct DibujoEdificio
             {
                 if (e.bordeH(p, x, j) != 1) { x++; continue; }
                 int mat = materialBorde(e, p, true, x, j);
-                if (mat >= 2)   // fachada: celda a celda con ventanas
+                if (mat == 2)
                 {
-                    bool ventana = (x % 3 != 0) && mat == 2 && x > 0 && x < e.W - 1;
-                    // sin ventanas junto a las salidas (se resuelve con la puerta): igual se dibuja
-                    if (ventana)
-                    {
-                        Lote& L = mp.lotes[L_FACHADA];
-                        caja(L.m, x - g * 0.0f, y0, j - g, x + 1.0f, y0 + 0.95f, j + g, 2.0f);
-                        caja(L.m, x, y0 + 2.2f, j - g, x + 1.0f, y0 + ALTO_PISO, j + g, 2.0f);
-                        cara(mp.lotes[L_VIDRIO].m, { (float)x, y0 + 0.95f, (float)j }, { x + 1.0f, y0 + 0.95f, (float)j }, { x + 1.0f, y0 + 2.2f, (float)j }, { (float)x, y0 + 2.2f, (float)j }, { 0, 0, 1 }, 2.0f);
-                    }
-                    else muroH((float)x, x + 1.0f, j, 2);
-                    x++;
+                    int zr = (j == 0) ? 0 : e.D - 1;
+                    int zid = pi.zona[e.idx(x, zr)];
+                    int xs = x;
+                    while (x < e.W && e.bordeH(p, x, j) == 1 && materialBorde(e, p, true, x, j) == 2
+                        && pi.zona[e.idx(x, zr)] == zid) x++;
+                    fachadaConVentanas(true, j, xs, x);
                     continue;
                 }
+                if (mat == 3) { muroH((float)x, x + 1.0f, j, 2); x++; continue; }
                 int xs = x;
                 while (x < e.W && e.bordeH(p, x, j) == 1 && materialBorde(e, p, true, x, j) == mat) x++;
                 muroH((float)xs, (float)x, j, mat);
@@ -184,20 +216,17 @@ struct DibujoEdificio
             {
                 if (e.bordeV(p, i, z) != 1) { z++; continue; }
                 int mat = materialBorde(e, p, false, i, z);
-                if (mat >= 2)
+                if (mat == 2)
                 {
-                    bool ventana = (z % 3 != 0) && mat == 2 && z > 0 && z < e.D - 1;
-                    if (ventana)
-                    {
-                        Lote& L = mp.lotes[L_FACHADA];
-                        caja(L.m, i - g, y0, z, i + g, y0 + 0.95f, z + 1.0f, 2.0f);
-                        caja(L.m, i - g, y0 + 2.2f, z, i + g, y0 + ALTO_PISO, z + 1.0f, 2.0f);
-                        cara(mp.lotes[L_VIDRIO].m, { (float)i, y0 + 0.95f, z + 1.0f }, { (float)i, y0 + 0.95f, (float)z }, { (float)i, y0 + 2.2f, (float)z }, { (float)i, y0 + 2.2f, z + 1.0f }, { 1, 0, 0 }, 2.0f);
-                    }
-                    else muroV(i, (float)z, z + 1.0f, 2);
-                    z++;
+                    int xr = (i == 0) ? 0 : e.W - 1;
+                    int zid = pi.zona[e.idx(xr, z)];
+                    int zs = z;
+                    while (z < e.D && e.bordeV(p, i, z) == 1 && materialBorde(e, p, false, i, z) == 2
+                        && pi.zona[e.idx(xr, z)] == zid) z++;
+                    fachadaConVentanas(false, i, zs, z);
                     continue;
                 }
+                if (mat == 3) { muroV(i, (float)z, z + 1.0f, 2); z++; continue; }
                 int zs = z;
                 while (z < e.D && e.bordeV(p, i, z) == 1 && materialBorde(e, p, false, i, z) == mat) z++;
                 muroV(i, (float)zs, (float)z, mat);

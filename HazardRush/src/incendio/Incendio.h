@@ -499,15 +499,16 @@ public:
             else if (lm.tipo == 1)
             {
                 if (energia && !nucleo) continue;
-                l.color = energia ? glm::vec3(1.0f, 0.95f, 0.85f) * 0.55f : glm::vec3(1.0f, 0.85f, 0.55f) * 0.8f;
-                l.atenuacion = 0.10f;
+                if (energia) { l.color = glm::vec3(1.0f, 0.95f, 0.85f) * 0.55f; l.atenuacion = 0.10f; }
+                else { l.color = glm::vec3(1.0f, 0.78f, 0.45f) * 0.50f; l.atenuacion = 0.35f; }
                 if (nucleo) l.pos.y = p * ALTO_PISO + lm.pos.y;
             }
             else
             {
                 if (!alarma) continue;
                 float pul = 0.5f + 0.5f * std::sin(t * 7.0f);
-                l.color = glm::vec3(1.0f, 0.08f, 0.04f) * (0.25f + 1.0f * pul); l.atenuacion = 0.25f;
+                l.color = glm::vec3(1.0f, 0.08f, 0.04f) * (0.25f + 1.0f * pul);
+                l.atenuacion = energia ? 0.25f : 0.5f;
             }
             float d = glm::length(pos - pc);
             cs.push_back({ l, d });
@@ -526,7 +527,7 @@ public:
         std::sort(cs.begin(), cs.end(), [](const Cand& a, const Cand& b) { return a.score < b.score; });
         amb.luces.clear();
         for (size_t i = 0; i < cs.size() && (int)i < MAX_LUCES; i++) amb.luces.push_back(cs[i].l);
-        amb.ambiente = energia ? 0.10f : 0.03f;
+        amb.ambiente = energia ? 0.10f : 0.012f;
         amb.luzDirFuerza = 0.0f;
         amb.linterna = jug.linterna;
         amb.linternaPos = cam.Position - cam.Up * 0.15f + cam.Right * 0.1f;

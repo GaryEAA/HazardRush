@@ -44,6 +44,7 @@ struct Puerta
     // fuego sobre la puerta (madera)
     float calor = 0.0f, intens = 0.0f;
     bool inflamable = true;
+    bool doble = false;       // entrada principal
     glm::vec3 centro = glm::vec3(0.0f);
     int zonaA = -1, zonaB = -1;
     std::string rotulo;

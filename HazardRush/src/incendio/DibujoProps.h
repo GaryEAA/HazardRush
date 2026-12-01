@@ -376,38 +376,71 @@ inline void dibujarPuerta(Shader& s, const Recursos& r, const Puerta& pu, float 
     if (pu.tipo == P_ARCO || pu.quemada) return;
 
     float y0 = pu.piso * ALTO_PISO;
-    float largo = pu.ancho - 0.06f; 
     float alto = 2.08f;
     float grosor = 0.05f;
 
     float apertura = limitar((float)pu.abierta, 0.0f, 1.0f);
     float angulo = glm::radians(90.0f) * apertura;
 
-    glm::vec3 bisagra;   
-    glm::vec3 centro;   
-    glm::vec3 escala;
-
-    if (pu.horizontal)   
-    {
-        bisagra = glm::vec3(pu.i + 0.03f, y0, (float)pu.j);
-        centro = glm::vec3(largo * 0.5f, 0.0f, 0.0f);
-        escala = glm::vec3(largo, alto, grosor);
-    }
-    else                 
-    {
-        bisagra = glm::vec3((float)pu.i, y0, pu.j + 0.03f);
-        centro = glm::vec3(0.0f, 0.0f, largo * 0.5f);
-        escala = glm::vec3(grosor, alto, largo);
-    }
-
-    glm::mat4 m = glm::translate(glm::mat4(1.0f), bisagra);   
-    m = glm::rotate(m, angulo, glm::vec3(0, 1, 0));          
-    m = glm::translate(m, centro);                            
-    m = glm::scale(m, escala);                                
-
     s.setInt("modo", MODO_OBJETO);
     unsigned int tex = pu.tipo == P_OFICINA ? r.tex.puerta : r.tex.metal;
-    pintar(s, r.cubo, m, glm::vec3(0.8f), tex, 0.2f, 30.0f, 0.0f, 1.0f);
+
+    // Una hoja: la bisagra esta en 'bisagra'; sentido=+1 se extiende hacia +eje, -1 hacia -eje.
+    // Las dos hojas de una puerta doble giran hacia el mismo lado.
+    auto hoja = [&](glm::vec3 bisagra, float sentido, float largo, bool manija)
+        {
+            glm::mat4 m0 = glm::translate(glm::mat4(1.0f), bisagra);
+            m0 = glm::rotate(m0, sentido * angulo, glm::vec3(0, 1, 0));
+
+            glm::mat4 m;
+            if (pu.horizontal)
+            {
+                m = glm::translate(m0, glm::vec3(sentido * largo * 0.5f, 0.0f, 0.0f));
+                m = glm::scale(m, glm::vec3(largo, alto, grosor));
+            }
+            else
+            {
+                m = glm::translate(m0, glm::vec3(0.0f, 0.0f, sentido * largo * 0.5f));
+                m = glm::scale(m, glm::vec3(grosor, alto, largo));
+            }
+            pintar(s, r.cubo, m, glm::vec3(0.8f), tex, 0.2f, 30.0f, 0.0f, 1.0f);
+
+            if (manija)   // barra vertical cerca del centro de la puerta
+            {
+                glm::mat4 h;
+                if (pu.horizontal)
+                {
+                    h = glm::translate(m0, glm::vec3(sentido * (largo - 0.10f), 0.85f, 0.0f));
+                    h = glm::scale(h, glm::vec3(0.04f, 0.35f, grosor + 0.08f));
+                }
+                else
+                {
+                    h = glm::translate(m0, glm::vec3(0.0f, 0.85f, sentido * (largo - 0.10f)));
+                    h = glm::scale(h, glm::vec3(grosor + 0.08f, 0.35f, 0.04f));
+                }
+                pintar(s, r.cubo, h, glm::vec3(0.75f), r.tex.metal, 0.8f, 64.0f, 0.0f, 1.0f);
+            }
+        };
+
+    float a0 = pu.horizontal ? (float)pu.i : (float)pu.j;     // inicio del vano
+    float a1 = a0 + pu.ancho;                                  // fin del vano
+    float fijo = pu.horizontal ? (float)pu.j : (float)pu.i;    // posicion del muro
+
+    auto punto = [&](float a) -> glm::vec3
+        {
+            return pu.horizontal ? glm::vec3(a, y0, fijo) : glm::vec3(fijo, y0, a);
+        };
+
+    if (pu.doble)
+    {
+        float largo = pu.ancho * 0.5f - 0.03f - 0.005f;        // deja 1 cm de luz en el centro
+        hoja(punto(a0 + 0.03f), +1.0f, largo, true);
+        hoja(punto(a1 - 0.03f), -1.0f, largo, true);
+    }
+    else
+    {
+        hoja(punto(a0 + 0.03f), +1.0f, pu.ancho - 0.06f, false);
+    }
 }
 
 // --- carteles
@@ -464,7 +497,7 @@ inline void dibujarLampara(Shader& s, const Recursos& r, const Lampara& l, bool 
         m = glm::translate(m, glm::vec3(l.pos.x, l.piso * ALTO_PISO + l.pos.y, l.pos.z));
         m = glm::scale(m, glm::vec3(0.22f, 0.12f, 0.08f));
         glm::vec3 c = energia ? glm::vec3(0.4f) : glm::vec3(1.0f, 0.95f, 0.8f);
-        pintar(s, r.cubo, m, c, r.tex.blanco, 0, 1, energia ? 0.2f : 2.5f, 1.0f);
+        pintar(s, r.cubo, m, c, r.tex.blanco, 0, 1, energia ? 0.2f : 1.6f, 1.0f);
     }
     else
     {
