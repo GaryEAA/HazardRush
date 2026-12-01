@@ -184,12 +184,37 @@ inline void dibujarPuerta(Shader& s, const Recursos& r, const Puerta& pu, float 
     (void)t;
     if (pu.tipo == P_ARCO || pu.quemada) return;
 
-    if (pu.abierta > 0.5f) return;
     float y0 = pu.piso * ALTO_PISO;
+    float largo = pu.ancho - 0.06f; 
+    float alto = 2.08f;
+    float grosor = 0.05f;
+
+    float apertura = limitar((float)pu.abierta, 0.0f, 1.0f);
+    float angulo = glm::radians(90.0f) * apertura;
+
+    glm::vec3 bisagra;   
+    glm::vec3 centro;   
+    glm::vec3 escala;
+
+    if (pu.horizontal)   
+    {
+        bisagra = glm::vec3(pu.i + 0.03f, y0, (float)pu.j);
+        centro = glm::vec3(largo * 0.5f, 0.0f, 0.0f);
+        escala = glm::vec3(largo, alto, grosor);
+    }
+    else                 
+    {
+        bisagra = glm::vec3((float)pu.i, y0, pu.j + 0.03f);
+        centro = glm::vec3(0.0f, 0.0f, largo * 0.5f);
+        escala = glm::vec3(grosor, alto, largo);
+    }
+
+    glm::mat4 m = glm::translate(glm::mat4(1.0f), bisagra);   
+    m = glm::rotate(m, angulo, glm::vec3(0, 1, 0));          
+    m = glm::translate(m, centro);                            
+    m = glm::scale(m, escala);                                
+
     s.setInt("modo", MODO_OBJETO);
-    glm::mat4 m(1.0f);
-    if (pu.horizontal) { m = glm::translate(m, glm::vec3(pu.i + pu.ancho * 0.5f, y0, (float)pu.j)); m = glm::scale(m, glm::vec3(pu.ancho - 0.06f, 2.08f, 0.05f)); }
-    else { m = glm::translate(m, glm::vec3((float)pu.i, y0, pu.j + pu.ancho * 0.5f)); m = glm::scale(m, glm::vec3(0.05f, 2.08f, pu.ancho - 0.06f)); }
     unsigned int tex = pu.tipo == P_OFICINA ? r.tex.puerta : r.tex.metal;
     pintar(s, r.cubo, m, glm::vec3(0.8f), tex, 0.2f, 30.0f, 0.0f, 1.0f);
 }
