@@ -370,7 +370,6 @@ inline void dibujarProp(Shader& s, const Recursos& r, const Prop& pr, float t, b
 }
 
 // --- puertas
-// --- puertas
 inline void dibujarPuerta(Shader& s, const Recursos& r, const Puerta& pu, float t)
 {
     (void)t;
@@ -498,7 +497,7 @@ inline void dibujarLampara(Shader& s, const Recursos& r, const Lampara& l, bool 
         m = glm::translate(m, glm::vec3(l.pos.x, l.piso * ALTO_PISO + l.pos.y, l.pos.z));
         m = glm::scale(m, glm::vec3(0.22f, 0.12f, 0.08f));
         glm::vec3 c = energia ? glm::vec3(0.4f) : glm::vec3(1.0f, 0.95f, 0.8f);
-        pintar(s, r.cubo, m, c, r.tex.blanco, 0, 1, energia ? 0.2f : 2.5f, 1.0f);
+        pintar(s, r.cubo, m, c, r.tex.blanco, 0, 1, energia ? 0.2f : 1.6f, 1.0f);
     }
     else
     {

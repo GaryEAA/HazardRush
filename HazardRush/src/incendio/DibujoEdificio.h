@@ -150,11 +150,11 @@ struct DibujoEdificio
             caja(L.m, i - g, y0, za - g, i + g, y0 + ALTO_PISO, zb + g, 2.0f);
             if (mat == 0) { caja(mp.lotes[L_ZOCALO].m, i - g - 0.012f, y0, za - g - 0.012f, i + g + 0.012f, y0 + 0.12f, zb + g + 0.012f, 1.0f); }
         };
-        // ---- ventanas centradas por sala: reparte N ventanas dentro de un tramo de fachada [a,b)
+        // ---- ventanas centradas por sala
         auto fachadaConVentanas = [&](bool horiz, int fijo, int a, int b)
             {
                 Lote& F = mp.lotes[L_FACHADA];
-                const float ALF = 0.95f, DIN = 2.2f;          // alfeizar y dintel
+                const float ALF = 0.95f, DIN = 2.2f;
                 int w = b - a;
                 int n = (w < 2) ? 0 : std::max(1, w / 3);
                 float cursor = a - g;
@@ -193,7 +193,7 @@ struct DibujoEdificio
             {
                 if (e.bordeH(p, x, j) != 1) { x++; continue; }
                 int mat = materialBorde(e, p, true, x, j);
-                if (mat == 2)   // fachada: un tramo por sala
+                if (mat == 2)
                 {
                     int zr = (j == 0) ? 0 : e.D - 1;
                     int zid = pi.zona[e.idx(x, zr)];

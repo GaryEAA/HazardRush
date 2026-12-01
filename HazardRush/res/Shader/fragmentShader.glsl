@@ -66,10 +66,12 @@ vec3 iluminar(vec3 albedo, vec3 N, float espec, float potencia)
 		float d = length(Lv);
 		vec3 Lp = Lv / max(d, 0.001);
 		float cosang = dot(-Lp, normalize(linternaDir));
-		float cono = smoothstep(0.86, 0.95, cosang);
-		float att = 1.0 / (1.0 + 0.05 * d + 0.012 * d * d);
+		float cono = smoothstep(0.90, 0.975, cosang);
+		float centro = pow(max(cosang, 0.0), 40.0);
+		float att = 1.0 / (1.0 + 0.03 * d + 0.006 * d * d);
+		float alcance = 1.0 - smoothstep(14.0, 20.0, d);
 		float dif = max(dot(N, Lp), 0.0);
-		vec3 lc = vec3(1.0, 0.95, 0.85) * 1.7 * cono * att;
+		vec3 lc = vec3(1.0, 0.95, 0.82) * 1.6 * cono * (0.6 + 0.6 * centro) * att * alcance;
 		luz += lc * dif;
 		spec += lc * pow(max(dot(N, normalize(Lp + V)), 0.0), potencia);
 	}
