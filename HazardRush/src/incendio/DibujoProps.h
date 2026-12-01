@@ -415,22 +415,35 @@ inline void dibujarCartel(Shader& s, const Recursos& r, const Cartel& c)
 {
     glm::vec3 up(0, 1, 0), n = glm::normalize(c.normal);
     glm::vec3 der = glm::normalize(glm::cross(up, n));
-    glm::mat4 M(1.0f);
-    M[0] = glm::vec4(der, 0); M[1] = glm::vec4(up, 0); M[2] = glm::vec4(n, 0);
-    M[3] = glm::vec4(c.pos.x, c.piso * ALTO_PISO + c.elevacion, c.pos.z, 1.0f);
-    M = glm::scale(M, glm::vec3(c.ancho, c.alto, 1.0f));
-    M = glm::translate(M, glm::vec3(-0.5f, -0.5f, 0.0f));
+    glm::mat4 base(1.0f);
+    base[0] = glm::vec4(der, 0); base[1] = glm::vec4(up, 0); base[2] = glm::vec4(n, 0);
+    base[3] = glm::vec4(c.pos.x, c.piso * ALTO_PISO + c.elevacion, c.pos.z, 1.0f);
+
+    const float GROSOR_CARTEL = 0.04f;                       // grosor del marco
+    const float BORDE_CARTEL = 0.06f;                       // cuanto sobresale el marco (total)
+    const float FRENTE_CARTEL = GROSOR_CARTEL * 0.5f + 0.006f; // la cara va por delante del marco
+
+    // Marco
+    s.setInt("modo", MODO_OBJETO);
+    glm::mat4 marco = glm::scale(base, glm::vec3(c.ancho + BORDE_CARTEL, c.alto + BORDE_CARTEL, GROSOR_CARTEL));
+    marco = glm::translate(marco, glm::vec3(0.0f, -0.5f, 0.0f));
+    pintar(s, r.cubo, marco, glm::vec3(0.22f, 0.24f, 0.26f), r.tex.metal, 0.3f, 24.0f, 0.0f, 1.0f);
+
+    // Cara
+    glm::mat4 frente = glm::translate(base, glm::vec3(0.0f, 0.0f, FRENTE_CARTEL));
+    frente = glm::scale(frente, glm::vec3(c.ancho, c.alto, 1.0f));
+    frente = glm::translate(frente, glm::vec3(-0.5f, -0.5f, 0.0f));
+
     unsigned int tex = texturaCartel(c.textura);
     if (c.emisivo)
     {
         s.setInt("modo", MODO_EMISIVO);
-        pintar(s, r.quad, M, glm::vec3(1.0f), tex, 0, 1, 1.25f, 1.0f);
+        pintar(s, r.quad, frente, glm::vec3(1.0f), tex, 0, 1, 1.35f, 1.0f);
         s.setInt("modo", MODO_OBJETO);
     }
     else
     {
-        s.setInt("modo", MODO_OBJETO);
-        pintar(s, r.quad, M, glm::vec3(1.0f), tex, 0.1f, 10.0f, 0.0f, 1.0f);
+        pintar(s, r.quad, frente, glm::vec3(1.0f), tex, 0.1f, 10.0f, 0.0f, 1.0f);
     }
 }
 

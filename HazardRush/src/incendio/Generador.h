@@ -695,7 +695,27 @@ public:
         for (int p = 0; p < e.nPisos; p++)
         {
             Piso& pi = e.pisos[p];
-            // sobre cada puerta de nucleo y de salida
+
+            // hay pared maciza detras de un cartel centrado en cx? (sur=true -> pared sur del pasillo)
+            auto paredLibre = [&](float cx, bool sur, float semiancho) -> bool
+                {
+                    int j = sur ? e.zc1 : e.zc0;
+                    for (float dx = -semiancho; dx <= semiancho + 0.001f; dx += 0.25f)
+                    {
+                        int xi = (int)std::floor(cx + dx);
+                        if (xi < 0 || xi >= e.W || e.bordeH(p, xi, j) != 1) return false;
+                    }
+                    return true;
+                };
+            // choca con otro cartel ya puesto en la misma pared?
+            auto choca = [&](float cx, float z, float ancho) -> bool
+                {
+                    for (const Cartel& o : pi.carteles)
+                        if (std::fabs(o.pos.z - z) < 0.3f && std::fabs(o.pos.x - cx) < (o.ancho + ancho) * 0.5f + 0.4f) return true;
+                    return false;
+                };
+
+            // sobre cada puerta de nucleo (escalera)
             for (const Nucleo& n : e.nucleos)
             {
                 Cartel c; c.piso = p; c.textura = "nucleo.png"; c.ancho = 0.9f; c.alto = 0.34f; c.elevacion = 2.45f;
@@ -703,8 +723,8 @@ public:
                 c.pos = glm::vec3(cc.x, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f)); c.normal = glm::vec3(0, 0, n.lado < 0 ? 1.0f : -1.0f);
                 pi.carteles.push_back(c);
                 Cartel num; num.piso = p; num.textura = "piso" + std::to_string(p + 1) + ".png"; num.ancho = 0.5f; num.alto = 0.25f; num.elevacion = 1.75f;
-                num.pos = glm::vec3(n.x0 - 0.0f + 0.9f - 0.0f, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f));
-                num.pos.x = (float)n.x0 + 0.5f; num.normal = c.normal;
+                num.pos = glm::vec3((float)n.x0 + 0.5f, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f));
+                num.normal = c.normal;
                 pi.carteles.push_back(num);
                 // dentro del nucleo, en el muro del fondo
                 Cartel in; in.piso = p; in.textura = "piso" + std::to_string(p + 1) + ".png"; in.ancho = 1.0f; in.alto = 0.5f; in.elevacion = 1.7f;
@@ -712,6 +732,8 @@ public:
                 in.pos = glm::vec3(f.x, 0, f.y); in.normal = glm::vec3(0, 0, n.lado < 0 ? 1.0f : -1.0f); in.emisivo = false;
                 pi.carteles.push_back(in);
             }
+
+            // SALIDA real (planta baja)
             if (p == 0)
                 for (int idp : e.salidas)
                 {
@@ -722,40 +744,79 @@ public:
                     else { c.pos = glm::vec3(e.W - 0.1f, 0, pu.j + 1.0f); c.normal = glm::vec3(-1, 0, 0); }
                     pi.carteles.push_back(c);
                 }
-            // flechas en el pasillo (cada ~7 m), en ambas paredes alternadas
-            int paso = 0;
-            for (int x = 6; x < e.W - 3; x += 7, paso++)
+
+            // FLECHAS de direccion
+            const int   SEP_MIN = 13;
+            const float RADIO_PUERTA = 4.5f;
+            std::vector<float> xsPuertas;
+            for (const Nucleo& n : e.nucleos) xsPuertas.push_back(n.x0 + 2.0f);
+            if (p == 0) { xsPuertas.push_back(0.0f); xsPuertas.push_back((float)e.W); }
+
+            auto estorbaLampara = [&](float cx, bool norte)
+                {
+                    float zp = norte ? zN : zS;
+                    for (const Lampara& l : pi.lamparas)
+                        if (l.tipo == 1 && std::fabs(l.pos.x - cx) < 1.3f && std::fabs(l.pos.z - zp) < 0.6f) return true;
+                    return false;
+                };
+
+            int zc = e.zc0 + 1;
+            int ultimoX = -1000, paso = 0;
+            for (int x = 5; x < e.W - 4; x++)
             {
-                int z = e.zc0 + 1;
-                int dl = x > 0 ? d[nodoId(e, p, x - 1, z)] : -1;
-                int dr = x + 1 < e.W ? d[nodoId(e, p, x + 1, z)] : -1;
-                int dc = d[nodoId(e, p, x, z)];
+                if (x - ultimoX < SEP_MIN) continue;
+                float cx = x + 0.5f;
+                bool cerca = false;
+                for (float xp : xsPuertas) if (std::fabs(cx - xp) < RADIO_PUERTA) { cerca = true; break; }
+                if (cerca) continue;
+
+                int dc = d[nodoId(e, p, x, zc)];
                 if (dc < 0) continue;
+                int dl = d[nodoId(e, p, x - 1, zc)];
+                int dr = d[nodoId(e, p, x + 1, zc)];
                 int dir = 0;
                 if (dl >= 0 && dl < dc && (dr < 0 || dl <= dr)) dir = -1;
                 else if (dr >= 0 && dr < dc) dir = +1;
                 if (dir == 0) continue;
+
+                // lado preferido; si ahi no hay pared o hay lampara, probar el otro
                 bool norte = (paso % 2 == 0);
+                if (!paredLibre(cx, !norte, 0.45f) || estorbaLampara(cx, norte)) norte = !norte;
+                if (!paredLibre(cx, !norte, 0.45f) || estorbaLampara(cx, norte)) continue;
+
                 Cartel c; c.piso = p; c.ancho = 0.75f; c.alto = 0.28f; c.elevacion = 2.3f;
-                c.pos = glm::vec3(x + 0.5f, 0, norte ? zN : zS);
+                c.pos = glm::vec3(cx, 0, norte ? zN : zS);
                 c.normal = glm::vec3(0, 0, norte ? 1.0f : -1.0f);
                 glm::vec3 der = glm::cross(glm::vec3(0, 1, 0), c.normal);
                 bool derecha = (der.x * dir) > 0;
                 c.textura = derecha ? "salida_der.png" : "salida_izq.png";
                 pi.carteles.push_back(c);
+                ultimoX = x; paso++;
             }
-            // un cartel de ascensor / extintores / cuadros decorativos
-            Cartel asc; asc.piso = p; asc.textura = "ascensor.png"; asc.ancho = 0.5f; asc.alto = 0.19f; asc.elevacion = 1.6f; asc.emisivo = false;
-            asc.pos = glm::vec3(e.W * 0.5f - 0.0f, 0, zS); asc.normal = glm::vec3(0, 0, -1);
-            pi.carteles.push_back(asc);
+
+            // cartel de ascensor
+            {
+                const float AW = 0.5f;
+                bool puesto = false;
+                for (int k = 0; k < e.W / 2 && !puesto; k++)
+                    for (int sgn = -1; sgn <= 1 && !puesto; sgn += 2)
+                    {
+                        float cx = e.W * 0.5f + sgn * k;
+                        if (!paredLibre(cx, true, AW * 0.5f + 0.2f) || choca(cx, zS, AW)) continue;
+                        Cartel asc; asc.piso = p; asc.textura = "ascensor.png"; asc.ancho = AW; asc.alto = 0.19f; asc.elevacion = 1.6f; asc.emisivo = false;
+                        asc.pos = glm::vec3(cx, 0, zS); asc.normal = glm::vec3(0, 0, -1);
+                        pi.carteles.push_back(asc);
+                        puesto = true;
+                    }
+            }
+
+            // rotulo sobre cada extintor
             for (const Prop& pr : pi.props)
                 if (pr.tipo == PR_EXTINTOR)
                 {
                     Cartel c; c.piso = p; c.textura = "extintor.png"; c.ancho = 0.4f; c.alto = 0.15f; c.elevacion = 1.95f; c.emisivo = false;
-                    bool norte = std::fabs(pr.pos.z - e.zc0) < 1.2f && pr.pos.z < e.zc0 + 1.0f && pr.pos.z > e.zc0 - 1.0f;
                     float haciaFuera = (pr.rot == 2) ? -1.0f : 1.0f;
                     c.pos = glm::vec3(pr.pos.x, 0, std::round(pr.pos.z) + haciaFuera * 0.08f); c.normal = glm::vec3(0, 0, haciaFuera);
-                    (void)norte;
                     pi.carteles.push_back(c);
                 }
         }

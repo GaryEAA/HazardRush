@@ -4,6 +4,8 @@
 #include <string>
 #include "stb_image/stb_image.h"
 #include "Contratos.h"
+#include <unordered_map>
+#include <string>
 
 inline unsigned int cargarTextura(const char* ruta)
 {
@@ -48,10 +50,19 @@ struct Texturas
     unsigned int asfalto, pasto, fachada, blanco, humo, cuadro;
 };
 
-// carteles (salida.png, piso1.png ...): se cargan por nombre y quedan en cache
+// carteles (salida.png, piso1.png ...)
 inline unsigned int texturaCartel(const std::string& nombre)
 {
-    return cargarTextura(("res/Texture/" + nombre).c_str());
+    static std::unordered_map<std::string, unsigned int> cache;
+    auto it = cache.find(nombre);
+    if (it != cache.end()) return it->second;
+
+    unsigned int id = cargarTextura(("res/Texture/" + nombre).c_str());
+    glBindTexture(GL_TEXTURE_2D, id);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    cache[nombre] = id;
+    return id;
 }
 
 inline Texturas cargarTexturasDelProyecto()

@@ -134,8 +134,8 @@ struct DibujoEdificio
                 int zid = pi.zona[e.idx(x, z)];
                 int tz = zid >= 0 ? e.zonas[zid].tipo : S_PASILLO;
                 bool duro = (t == C_PASILLO) || tz == S_COCINA || tz == S_BANO || tz == S_LOBBY || tz == S_SERVIDORES || tz == S_DEPOSITO;
-                planoY(mp.lotes[duro ? L_BALDOSA : L_ALFOMBRA].m, (float)x, (float)z, x + 1.0f, z + 1.0f, y0, true, 2.0f);
-                planoY(mp.lotes[L_TECHO].m, (float)x, (float)z, x + 1.0f, z + 1.0f, y0 + ALTO_LIBRE, false, 1.0f);
+                planoY(mp.lotes[duro ? L_BALDOSA : L_ALFOMBRA].m, (float)x, (float)z, x + 1.0f, z + 1.0f, y0, true, duro ? 1.5f : 2.0f);
+                planoY(mp.lotes[L_TECHO].m, (float)x, (float)z, x + 1.0f, z + 1.0f, y0 + ALTO_LIBRE, false, 2.0f);
             }
         // ---- muros (fusionados por tramos) con ventanas en la fachada
         auto muroH = [&](float xa, float xb, int j, int mat)
