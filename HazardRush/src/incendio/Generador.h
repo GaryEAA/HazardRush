@@ -336,9 +336,9 @@ public:
         // 5) salidas (planta baja)
         if (p == 0)
         {
-            int zOeste = e.zc0 + 0;
-            int id1 = crearPuerta(0, false, 0, zOeste, 2, P_SALIDA, -1, "SALIDA OESTE");
-            int id2 = crearPuerta(0, false, W, zOeste, 2, P_SALIDA, +1, "SALIDA ESTE");
+            int zCentro = e.zc0 + (e.zc1 - e.zc0 - 1) / 2;
+            int id1 = crearPuerta(0, false, 0, zCentro, 1, P_SALIDA, -1, "SALIDA OESTE");
+            int id2 = crearPuerta(0, false, W, zCentro, 1, P_SALIDA, +1, "SALIDA ESTE");
             e.salidas.push_back(id1); e.salidas.push_back(id2);
             e.puertas[id1].zonaA = zPas; e.puertas[id2].zonaA = zPas;
             // principal: centro del lobby
@@ -347,7 +347,8 @@ public:
             for (const Zona& zn : e.zonas) if (zn.piso == 0 && zn.tipo == S_LOBBY) lx = (int)zn.centro.x;
             if (lx >= 0)
             {
-                int id3 = crearPuerta(0, true, lx - 1, e.D, 3, P_SALIDA, +1, "SALIDA PRINCIPAL");
+                int id3 = crearPuerta(0, true, lx - 2, e.D, 4, P_SALIDA, +1, "SALIDA PRINCIPAL");
+                e.puertas[id3].doble = true;
                 e.salidas.push_back(id3);
             }
         }
@@ -376,9 +377,9 @@ public:
         fijarMuroV(p, x0, zA, zB); fijarMuroV(p, x1, zA, zB);
         // puerta al pasillo
         int w = x1 - x0;
-        int ancho = (tipo == S_LOBBY) ? 4 : ((w >= 8 && az.siguiente() < 0.5f) ? 2 : 1);
+        int ancho = (tipo == S_LOBBY) ? 4 : ((w % 2 == 0) ? 2 : 1);
         int jb = lado < 0 ? e.zc0 : e.zc1;
-        int px = x0 + 1 + az.entero(std::max(1, w - 2 - ancho + 1));
+        int px = x0 + (w - ancho) / 2;
         if (tipo == S_LOBBY) px = x0 + (w - 4) / 2;
         int idp = crearPuerta(p, true, px, jb, ancho, tipo == S_LOBBY ? P_ARCO : P_OFICINA, lado < 0 ? -1 : +1);
         e.puertas[idp].zonaA = zid; e.puertas[idp].zonaB = zPas;
@@ -686,7 +687,7 @@ public:
         if (!ok)
             for (auto& pu : e.puertas) pu.atascada = false;
     }
-
+    
     // --- carteles
     void carteles()
     {
@@ -740,8 +741,8 @@ public:
                     const Puerta& pu = e.puertas[idp];
                     Cartel c; c.piso = 0; c.textura = "salida.png"; c.ancho = 0.9f; c.alto = 0.34f; c.elevacion = 2.5f;
                     if (pu.horizontal) { c.pos = glm::vec3(pu.i + pu.ancho * 0.5f, 0, e.D - 0.1f); c.normal = glm::vec3(0, 0, -1); }
-                    else if (pu.i == 0) { c.pos = glm::vec3(0.1f, 0, pu.j + 1.0f); c.normal = glm::vec3(1, 0, 0); }
-                    else { c.pos = glm::vec3(e.W - 0.1f, 0, pu.j + 1.0f); c.normal = glm::vec3(-1, 0, 0); }
+                    else if (pu.i == 0) { c.pos = glm::vec3(0.1f, 0, pu.j + pu.ancho * 0.5f); c.normal = glm::vec3(1, 0, 0); }
+                    else { c.pos = glm::vec3(e.W - 0.1f, 0, pu.j + pu.ancho * 0.5f); c.normal = glm::vec3(-1, 0, 0); }
                     pi.carteles.push_back(c);
                 }
 
