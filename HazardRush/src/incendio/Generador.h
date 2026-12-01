@@ -90,6 +90,7 @@ public:
     Azar az;
     std::vector<std::vector<uint8_t>> ocupado;   // celdas reservadas para props, por piso
     std::vector<std::vector<uint8_t>> frente;    // celdas delante de puertas (libres)
+    std::vector<std::function<void()>> porAmueblar;   // salas pendientes de amueblar
 
     Generador(Edificio& edificio, uint32_t semilla) : e(edificio), az(semilla) {}
 
@@ -328,6 +329,9 @@ public:
                 }
             }
         }
+        // amueblar cuando ya existen todas las puertas internas
+        for (auto& amoblar : porAmueblar) amoblar();
+        porAmueblar.clear();
 
         // 5) salidas (planta baja)
         if (p == 0)
@@ -397,11 +401,11 @@ public:
                     int id2 = crearPuerta(p, false, x0, zc, 1, P_OFICINA, +1);
                     e.puertas[id2].zonaA = zid; e.puertas[id2].zonaB = zl;
                     conectarZonas(zid, zl);
-                    reservar(p, x0 - 1.4f, (float)zc, x0 + 1.4f, (float)zc + 1, true);
+                    reservar(p, x0 - 1.0f, (float)zc, x0 + 1.0f, (float)zc + 1, true);
                 }
             }
         }
-        amueblar(p, lado, x0, x1, zA, zB, tipo, zid);
+        porAmueblar.push_back([=]() { amueblar(p, lado, x0, x1, zA, zB, tipo, zid); });
     }
 
     // --- props
@@ -428,22 +432,23 @@ public:
         float dirC = -dirF;                              // hacia dentro desde el pasillo
         auto pegadoFondo = [&](float prof) { return zFondo + dirF * prof; };
         auto pegadoPas = [&](float prof) { return zCor + dirC * prof; };
+        int rotF = lado < 0 ? 0 : 2;
 
         if (tipo == S_OFICINA)
         {
-            // filas de estaciones: 2 filas, separadas
+            // filas de estaciones: 2 filas, separada
             int rot0 = lado < 0 ? 0 : 2;
             for (float zf : { 1.55f, 4.4f })
                 for (float xx = x0 + 1.3f; xx < x1 - 1.0f; xx += 2.1f)
                     if (az.siguiente() < 0.85f)
                     {
                         float zc = lado < 0 ? zf : e.D - zf;
-                        estacion(p, xx, zc, (zf < 3.0f) ? rot0 : (rot0 ^ 2) % 4 == rot0 ? rot0 : rot0, zid);
+                        estacion(p, xx, zc, rot0, zid);
                     }
             // mobiliario de pared
             if (az.siguiente() < 0.8f) poner(p, PR_ARCHIVADOR, x0 + 0.5f, pegadoFondo(0.4f) + dirF * 0.6f, 0.5f, 0.6f, 0, true, true, 30.0f, 0.9f, 1.0f, true, zid);
             if (az.siguiente() < 0.8f) poner(p, PR_PLANTA, x1 - 0.5f, pegadoFondo(0.5f), 0.5f, 0.5f, 0, true, true, 10.0f, 1.6f, 0.7f, true, zid);
-            if (az.siguiente() < 0.5f) poner(p, PR_IMPRESORA, x1 - 1.3f, pegadoFondo(0.45f), 0.6f, 0.5f, 0, true, true, 12.0f, 1.2f, 1.4f, true, zid);
+            if (az.siguiente() < 0.5f) poner(p, PR_IMPRESORA, x1 - 1.3f, pegadoFondo(0.45f), 0.6f, 0.5f, rotF, true, true, 12.0f, 1.2f, 1.4f, true, zid);
             poner(p, PR_BASURERO, x0 + 0.4f, pegadoPas(0.35f), 0.3f, 0.3f, 0, false, true, 5.0f, 0.5f, 1.0f, true, zid);
         }
         else if (tipo == S_REUNION)
@@ -452,18 +457,18 @@ public:
             poner(p, PR_MESA_REUNION, cx, (zA + zB) * 0.5f, mw, 1.4f, 0, true, true, 60.0f, 1.0f, 1.0f, true, zid);
             for (int s = 0; s < 2; s++)
                 for (float xx = cx - mw * 0.5f + 0.5f; xx < cx + mw * 0.5f - 0.2f; xx += 0.9f)
-                    poner(p, PR_SILLA, xx, (zA + zB) * 0.5f + (s ? 1.0f : -1.0f), 0.45f, 0.45f, 0, false, true, 14.0f, 0.7f, 1.2f, false, zid);
+                    poner(p, PR_SILLA, xx, (zA + zB) * 0.5f + (s ? 1.0f : -1.0f), 0.45f, 0.45f, s ? 0 : 2, false, true, 14.0f, 0.7f, 1.2f, false, zid);
             poner(p, PR_PLANTA, x0 + 0.5f, pegadoFondo(0.5f), 0.5f, 0.5f, 0, true, true, 10.0f, 1.6f, 0.7f, true, zid);
-            poner(p, PR_ESTANTE, x1 - 0.4f, (zA + zB) * 0.5f, 0.4f, 1.6f, 1, true, true, 50.0f, 1.1f, 1.0f, true, zid);
+            poner(p, PR_ESTANTE, x1 - 0.4f, (zA + zB) * 0.5f, 0.4f, 1.6f, 3, true, true, 50.0f, 1.1f, 1.0f, true, zid);
         }
         else if (tipo == S_COCINA)
         {
-            poner(p, PR_REFRIGERADOR, x0 + 0.5f, pegadoFondo(0.45f), 0.7f, 0.7f, 0, true, false, 0.0f, 9.0f, 0.5f, true, zid);
-            poner(p, PR_MESON, x0 + 2.1f, pegadoFondo(0.4f), 2.2f, 0.7f, 0, true, true, 25.0f, 1.3f, 1.2f, true, zid);
+            poner(p, PR_REFRIGERADOR, x0 + 0.5f, pegadoFondo(0.45f), 0.7f, 0.7f, rotF, true, false, 0.0f, 9.0f, 0.5f, true, zid);
+            poner(p, PR_MESON, x0 + 2.1f, pegadoFondo(0.4f), 2.2f, 0.7f, rotF, true, true, 25.0f, 1.3f, 1.2f, true, zid);
             poner(p, PR_DISPENSADOR, x1 - 0.5f, pegadoFondo(0.4f), 0.4f, 0.4f, 0, true, false, 0.0f, 9.0f, 0.4f, true, zid);
             float mz = (zA + zB) * 0.5f;
             poner(p, PR_MESA_REUNION, cx, mz + dirF * 0.3f, 1.8f, 1.0f, 0, true, true, 35.0f, 1.0f, 1.0f, true, zid);
-            for (float s : { -0.75f, 0.0f, 0.75f }) { poner(p, PR_SILLA, cx + s, mz + dirF * 0.3f - 0.8f, 0.45f, 0.45f, 0, false, true, 14.0f, 0.7f, 1.2f, false, zid); }
+            for (float s : { -0.75f, 0.0f, 0.75f }) { poner(p, PR_SILLA, cx + s, mz + dirF * 0.3f - 0.8f, 0.45f, 0.45f, 2, false, true, 14.0f, 0.7f, 1.2f, false, zid); }
         }
         else if (tipo == S_SERVIDORES)
         {
@@ -475,10 +480,11 @@ public:
         }
         else if (tipo == S_BANO)
         {
-            for (float xx = x0 + 0.8f; xx < x1 - 0.5f; xx += 1.1f)
-                poner(p, PR_CUBICULO, xx, pegadoFondo(0.6f), 1.0f, 1.2f, 0, true, false, 0.0f, 9.0f, 0.2f, true, zid);
+            int d = (x0 == 0) ? -1 : 1;   // 1: pared izquierda, -1: derecha (evita ventanas)
+            for (int k = 0; k < 4; k++)
+                poner(p, PR_CUBICULO, (d > 0 ? x0 : x1) + d * 0.67f, zFondo + dirF * (0.57f + k), 1.2f, 1.0f, d > 0 ? 1 : 3, true, false, 0.0f, 9.0f, 0.2f, false, zid);
             for (float xx = x0 + 1.0f; xx < x1 - 0.8f; xx += 1.2f)
-                poner(p, PR_LAVAMANOS, xx, pegadoPas(0.9f), 0.7f, 0.5f, 0, true, false, 0.0f, 9.0f, 0.2f, true, zid);
+                poner(p, PR_LAVAMANOS, xx, pegadoPas(0.33f), 0.7f, 0.5f, lado < 0 ? 2 : 0, true, false, 0.0f, 9.0f, 0.2f, true, zid);
         }
         else if (tipo == S_ARCHIVO)
         {
@@ -486,7 +492,7 @@ public:
             {
                 float zc = lado < 0 ? zz + 0.3f : e.D - zz - 0.3f;
                 for (float xx = x0 + 1.0f; xx < x1 - 0.8f; xx += 1.2f)
-                    if (az.siguiente() < 0.9f) poner(p, PR_ESTANTE, xx, zc, 1.0f, 0.45f, 0, true, true, 55.0f, 0.8f, 1.3f, true, zid);
+                    if (az.siguiente() < 0.9f) poner(p, PR_ESTANTE, xx, zc, 1.0f, 0.45f, lado < 0 ? 0 : 2, true, true, 55.0f, 0.8f, 1.3f, true, zid);
             }
         }
         else if (tipo == S_DEPOSITO)
@@ -500,9 +506,9 @@ public:
         }
         else if (tipo == S_LOBBY)
         {
-            poner(p, PR_RECEPCION, cx, (zA + zB) * 0.5f + 1.4f, 3.2f, 0.9f, 0, true, true, 45.0f, 1.0f, 1.0f, true, zid);
-            poner(p, PR_SOFA, x0 + 1.4f, e.D - 1.2f - 0.3f, 1.8f, 0.8f, 0, true, true, 55.0f, 0.7f, 2.0f, true, zid);
-            poner(p, PR_SOFA, x1 - 1.4f, e.D - 1.5f, 1.8f, 0.8f, 0, true, true, 55.0f, 0.7f, 2.0f, true, zid);
+            poner(p, PR_RECEPCION, cx, (zA + zB) * 0.5f + 1.4f, 3.2f, 0.9f, 2, true, true, 45.0f, 1.0f, 1.0f, true, zid);
+            poner(p, PR_SOFA, x0 + 1.4f, e.D - 1.2f - 0.3f, 1.8f, 0.8f, 2, true, true, 55.0f, 0.7f, 2.0f, true, zid);
+            poner(p, PR_SOFA, x1 - 1.4f, e.D - 1.5f, 1.8f, 0.8f, 2, true, true, 55.0f, 0.7f, 2.0f, true, zid);
             poner(p, PR_PLANTA, x0 + 0.5f, zA + 0.7f, 0.5f, 0.5f, 0, true, true, 10.0f, 1.6f, 0.7f, true, zid);
             poner(p, PR_PLANTA, x1 - 0.5f, zA + 0.7f, 0.5f, 0.5f, 0, true, true, 10.0f, 1.6f, 0.7f, true, zid);
             poner(p, PR_COLUMNA, x0 + 3.0f, zA + 3.0f, 0.5f, 0.5f, 0, true, false, 0.0f, 9.0f, 0.1f, true, zid);
@@ -510,18 +516,23 @@ public:
         }
         // extintor opcional en sala grande, junto a la puerta
         if ((tipo == S_OFICINA || tipo == S_COCINA || tipo == S_SERVIDORES) && az.siguiente() < 0.5f)
-            poner(p, PR_EXTINTOR, x1 - 0.2f, lado < 0 ? zCor - 0.7f : zCor + 0.7f, 0.2f, 0.2f, 0, false, false, 0, 9, 0, false, zid);
+            poner(p, PR_EXTINTOR, x1 - 0.4f, pegadoPas(0.2f), 0.2f, 0.2f, lado < 0 ? 2 : 0, false, false, 0, 9, 0, true, zid);
     }
 
     void colocarPropsPasillo(int p, int zPas)
     {
-        // extintores y objetos contra las paredes del pasillo
+        auto hayPared = [&](float x, bool norte)
+            {
+                int j = norte ? e.zc0 : e.zc1;
+                return e.bordeH(p, (int)(x - 0.3f), j) == 1 && e.bordeH(p, (int)(x + 0.3f), j) == 1;
+            };
+
         for (int k = 0; k < 4; k++)
         {
             float x = 6.0f + az.siguiente() * (e.W - 12.0f);
             bool norte = az.siguiente() < 0.5f;
             float z = norte ? e.zc0 + 0.18f : e.zc1 - 0.18f;
-            if (libre(p, x - 0.2f, z - 0.2f, x + 0.2f, z + 0.2f))
+            if (hayPared(x, norte) && libre(p, x - 0.2f, z - 0.2f, x + 0.2f, z + 0.2f))
             {
                 reservar(p, x - 0.3f, z - 0.3f, x + 0.3f, z + 0.3f);
                 poner(p, PR_EXTINTOR, x, z, 0.2f, 0.2f, norte ? 0 : 2, false, false, 0, 9, 0, false, zPas);
@@ -532,11 +543,10 @@ public:
             float x = 8.0f + az.siguiente() * (e.W - 16.0f);
             bool norte = az.siguiente() < 0.5f;
             float z = norte ? e.zc0 + 0.45f : e.zc1 - 0.45f;
-            float r = az.siguiente();
-            int tipo = r < 0.4f ? PR_PLANTA : (r < 0.7f ? PR_BANCA : PR_DISPENSADOR);
-            float sx = tipo == PR_BANCA ? 1.6f : 0.5f, sz = tipo == PR_BANCA ? 0.5f : 0.5f;
+            int tipo = (k == 0) ? PR_DISPENSADOR : PR_PLANTA;
             bool infl = tipo != PR_DISPENSADOR;
-            poner(p, tipo, x, z, sx, sz, norte ? 0 : 2, true, infl, infl ? 14.0f : 0.0f, infl ? 1.4f : 9.0f, 0.7f, true, zPas);
+            if (!hayPared(x, norte)) continue;
+            poner(p, tipo, x, z, 0.5f, 0.5f, norte ? 0 : 2, true, infl, infl ? 14.0f : 0.0f, infl ? 1.4f : 9.0f, 0.7f, true, zPas);
         }
     }
 
@@ -586,6 +596,7 @@ public:
                 }
             }
         }
+
         // alarma/estrobo junto a cada puerta de nucleo y salidas
         for (const Nucleo& n : e.nucleos)
         {
@@ -692,7 +703,7 @@ public:
                 c.pos = glm::vec3(cc.x, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f)); c.normal = glm::vec3(0, 0, n.lado < 0 ? 1.0f : -1.0f);
                 pi.carteles.push_back(c);
                 Cartel num; num.piso = p; num.textura = "piso" + std::to_string(p + 1) + ".png"; num.ancho = 0.5f; num.alto = 0.25f; num.elevacion = 1.75f;
-                num.pos = glm::vec3(n.x0 - 0.0f + 0.9f - 0.0f, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f) );
+                num.pos = glm::vec3(n.x0 - 0.0f + 0.9f - 0.0f, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f));
                 num.pos.x = (float)n.x0 + 0.5f; num.normal = c.normal;
                 pi.carteles.push_back(num);
                 // dentro del nucleo, en el muro del fondo
@@ -742,7 +753,8 @@ public:
                 {
                     Cartel c; c.piso = p; c.textura = "extintor.png"; c.ancho = 0.4f; c.alto = 0.15f; c.elevacion = 1.95f; c.emisivo = false;
                     bool norte = std::fabs(pr.pos.z - e.zc0) < 1.2f && pr.pos.z < e.zc0 + 1.0f && pr.pos.z > e.zc0 - 1.0f;
-                    c.pos = glm::vec3(pr.pos.x, 0, pr.pos.z); c.normal = glm::vec3(0, 0, pr.rot == 2 ? -1.0f : 1.0f);
+                    float haciaFuera = (pr.rot == 2) ? -1.0f : 1.0f;
+                    c.pos = glm::vec3(pr.pos.x, 0, std::round(pr.pos.z) + haciaFuera * 0.08f); c.normal = glm::vec3(0, 0, haciaFuera);
                     (void)norte;
                     pi.carteles.push_back(c);
                 }

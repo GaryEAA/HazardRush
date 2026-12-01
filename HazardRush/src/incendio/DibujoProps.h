@@ -73,6 +73,25 @@ inline void dibujarProp(Shader& s, const Recursos& r, const Prop& pr, float t, b
         b.luzE(0.1f * lx, 0.12f, 0.0f, 0.12f, 0.03f, 0.1f, glm::vec3(1.0f, 0.25f, 0.05f), 1.6f + 0.6f * std::sin(t * 3.0f + pr.semilla));
         return;
     }
+    const unsigned int BL = T.blanco, MT = T.metal, MD = T.puerta;   // liso, metal, madera
+    const glm::vec3 MADERA(0.75f, 0.55f, 0.38f), NEGRO(0.08f), OSCURO(0.22f), GRIS(0.55f), BLANCO(0.9f);
+    const float rmin = std::min(lx, lz);
+
+    // cuatro patas en las esquinas de un rectangulo de w x d
+    auto patas = [&](float w, float d, float alto, float g, glm::vec3 col)
+        {
+            for (int ix = -1; ix <= 1; ix += 2)
+                for (int iz = -1; iz <= 1; iz += 2)
+                    b.caja(ix * (w - g) * 0.5f, 0.0f, iz * (d - g) * 0.5f, g, alto, g, col, MT, 0.4f, 32.0f);
+        };
+
+    // LED: encendido solo si hay energia
+    auto led = [&](float x, float y, float z, glm::vec3 col, float fuerza)
+        {
+            if (energia && quemado < 0.5f) b.luzE(x, y, z, 0.025f, 0.018f, 0.012f, col, fuerza);
+            else b.caja(x, y, z, 0.025f, 0.018f, 0.012f, OSCURO, BL);
+        };
+
 
     switch (pr.tipo)
     {
@@ -171,6 +190,178 @@ inline void dibujarProp(Shader& s, const Recursos& r, const Prop& pr, float t, b
                     etiqueta, T.blanco);
             }
         }
+        break;
+    }
+    case PR_SOFA:
+    {
+        glm::vec3 tela = colorAzar(pr.semilla, 1) * 0.6f;
+        b.caja(0, 0.08f, 0, lx, 0.27f, lz, tela, BL);                                  // base
+        b.caja(0, 0.35f, -lz * 0.36f, lx, 0.50f, lz * 0.28f, tela, BL);                // respaldo
+        for (int k = -1; k <= 1; k += 2)
+        {
+            b.caja(k * (lx * 0.5f - 0.09f), 0.35f, lz * 0.14f, 0.18f, 0.25f, lz * 0.72f, tela * 0.85f, BL); // brazos
+            b.caja(k * (lx - 0.38f) * 0.25f, 0.35f, lz * 0.13f, (lx - 0.40f) * 0.5f, 0.12f, lz * 0.70f, tela * 1.15f, BL); // cojines
+        }
+        patas(lx * 0.95f, lz * 0.9f, 0.08f, 0.06f, NEGRO);
+        break;
+    }
+    case PR_MESA_REUNION:
+    {
+        b.caja(0, 0.72f, 0, lx, 0.06f, lz, MADERA * 0.8f, MD, 0.35f, 48.0f);
+        for (int k = -1; k <= 1; k += 2)
+        {
+            b.cil(k * lx * 0.30f, 0.0f, 0, 0.07f, 0.72f, OSCURO, MT);
+            b.caja(k * lx * 0.30f, 0.0f, 0, 0.12f, 0.04f, lz * 0.6f, OSCURO, MT);
+        }
+        for (int k = -1; k <= 1; k++)   // hojas sobre la mesa
+            b.caja(k * lx * 0.28f, 0.781f, lz * 0.2f, 0.21f, 0.004f, 0.28f, BLANCO, BL);
+        break;
+    }
+    case PR_PLANTA:
+    {
+        glm::vec3 hoja(0.18f, 0.48f, 0.18f);
+        b.cil(0, 0, 0, rmin * 0.28f, 0.35f, glm::vec3(0.6f, 0.3f, 0.18f), BL);   // maceta
+        b.cil(0, 0.35f, 0, 0.025f, 0.40f, glm::vec3(0.35f, 0.23f, 0.12f), BL);   // tallo
+        b.esfera(0, 0.85f, 0, rmin * 0.34f, hoja, BL);
+        b.esfera(rmin * 0.15f, 1.03f, 0.03f, rmin * 0.24f, hoja * 1.2f, BL);
+        b.esfera(-rmin * 0.16f, 0.98f, -0.05f, rmin * 0.22f, hoja * 0.85f, BL);
+        break;
+    }
+    case PR_IMPRESORA:
+    {
+        b.caja(0, 0, 0, lx * 0.9f, 0.60f, lz * 0.9f, OSCURO * 1.5f, MT);               // mueble
+        b.caja(0, 0.60f, 0, lx * 0.85f, 0.30f, lz * 0.8f, BLANCO * 0.85f, BL, 0.3f);   // equipo
+        b.caja(0, 0.90f, -lz * 0.05f, lx * 0.75f, 0.05f, lz * 0.65f, OSCURO, BL);      // tapa
+        b.caja(0, 0.70f, lz * 0.42f, lx * 0.5f, 0.015f, lz * 0.14f, BLANCO, BL);       // bandeja
+        led(lx * 0.28f, 0.82f, lz * 0.40f + 0.008f, glm::vec3(0.1f, 1.0f, 0.2f), 2.0f);
+        break;
+    }
+    case PR_DISPENSADOR:
+    {
+        b.caja(0, 0, 0, lx * 0.8f, 1.0f, lz * 0.8f, BLANCO, BL, 0.3f, 32.0f);
+        b.cil(0, 1.0f, 0, rmin * 0.28f, 0.42f, glm::vec3(0.35f, 0.6f, 0.9f), BL, 0.6f, 64.0f);   // botellon
+        b.caja(0, 0.68f, lz * 0.40f, lx * 0.5f, 0.2f, 0.01f, OSCURO, BL);
+        b.caja(-lx * 0.1f, 0.78f, lz * 0.40f + 0.02f, 0.04f, 0.04f, 0.04f, glm::vec3(0.1f, 0.3f, 0.9f), BL);
+        b.caja(lx * 0.1f, 0.78f, lz * 0.40f + 0.02f, 0.04f, 0.04f, 0.04f, glm::vec3(0.9f, 0.1f, 0.1f), BL);
+        break;
+    }
+    case PR_REFRIGERADOR:
+    {
+        b.caja(0, 0, 0, lx, 1.80f, lz * 0.92f, BLANCO * 0.9f, MT, 0.5f, 48.0f);
+        b.caja(0, 1.20f, lz * 0.46f, lx, 0.015f, 0.01f, OSCURO, BL);          // division de puertas
+        b.caja(lx * 0.35f, 1.30f, lz * 0.48f, 0.03f, 0.30f, 0.03f, OSCURO, MT);
+        b.caja(lx * 0.35f, 0.70f, lz * 0.48f, 0.03f, 0.40f, 0.03f, OSCURO, MT);
+        break;
+    }
+    case PR_MESON:   // cocina: mueble bajo, lavadero y microondas
+    {
+        b.caja(0, 0, 0, lx, 0.86f, lz * 0.92f, MADERA, MD);
+        b.caja(0, 0.86f, 0, lx, 0.05f, lz, OSCURO * 1.4f, BL, 0.5f, 64.0f);
+        b.caja(0, 0.06f, lz * 0.46f, 0.012f, 0.76f, 0.008f, NEGRO, BL);
+        for (int k = -1; k <= 1; k += 2)
+            b.caja(k * 0.07f, 0.55f, lz * 0.46f + 0.012f, 0.025f, 0.18f, 0.02f, GRIS, MT);
+        b.caja(-lx * 0.22f, 0.911f, 0, lx * 0.30f, 0.006f, lz * 0.6f, GRIS, MT, 0.7f, 64.0f);   // lavadero
+        b.cil(-lx * 0.22f, 0.91f, -lz * 0.36f, 0.018f, 0.24f, GRIS, MT, 0.8f, 64.0f);            // cano
+        b.caja(-lx * 0.22f, 1.13f, -lz * 0.25f, 0.025f, 0.025f, lz * 0.24f, GRIS, MT, 0.8f);
+        b.caja(lx * 0.25f, 0.91f, -lz * 0.1f, lx * 0.32f, 0.26f, lz * 0.55f, OSCURO, MT, 0.4f); // microondas
+        b.caja(lx * 0.22f, 0.95f, -lz * 0.1f + lz * 0.278f, lx * 0.2f, 0.18f, 0.006f, NEGRO, BL, 0.7f, 64.0f);
+        break;
+    }
+    case PR_SERVIDOR:   // rack con LEDs que parpadean
+    {
+        b.caja(0, 0, 0, lx * 0.95f, 2.0f, lz * 0.9f, OSCURO * 0.7f, MT, 0.4f, 32.0f);
+        for (int n = 0; n < 9; n++)
+        {
+            float y = 0.15f + n * 0.20f;
+            b.caja(0, y, lz * 0.45f, lx * 0.82f, 0.15f, 0.02f, OSCURO, MT, 0.3f);
+            for (int k = 0; k < 4; k++)
+            {
+                float fase = (float)((pr.semilla + n * 13u + k * 7u) % 100u);
+                bool on = std::sin(t * (2.0f + k * 1.7f) + fase) > -0.3f;
+                glm::vec3 col = (k == 3) ? glm::vec3(1.0f, 0.6f, 0.05f) : glm::vec3(0.1f, 1.0f, 0.25f);
+                led(-lx * 0.30f + k * 0.06f, y + 0.065f, lz * 0.45f + 0.017f, col, on ? 2.5f : 0.15f);
+            }
+        }
+        break;
+    }
+    case PR_BASURERO:
+    {
+        b.cil(0, 0, 0, rmin * 0.35f, 0.50f, OSCURO * 1.6f, MT);
+        b.cil(0, 0.50f, 0, rmin * 0.38f, 0.04f, NEGRO, BL);
+        break;
+    }
+    case PR_EXTINTOR:
+    {
+        glm::vec3 rojo(0.85f, 0.05f, 0.03f);
+        b.cil(0, 0.08f, 0, 0.09f, 0.45f, rojo, BL, 0.6f, 64.0f);
+        b.esfera(0, 0.53f, 0, 0.09f, rojo, BL, 0.5f);
+        b.cil(0, 0.60f, 0, 0.025f, 0.07f, NEGRO, MT);                 // valvula
+        b.caja(0.04f, 0.67f, 0, 0.14f, 0.025f, 0.03f, NEGRO, BL);     // palanca
+        b.caja(0.10f, 0.25f, 0, 0.025f, 0.38f, 0.025f, NEGRO, BL);    // manguera
+        b.caja(0, 0, 0, 0.22f, 0.08f, 0.22f, OSCURO, MT);             // soporte
+        break;
+    }
+    case PR_CAJAS:
+    {
+        glm::vec3 carton(0.65f, 0.47f, 0.26f), cinta(0.8f, 0.7f, 0.45f);
+        auto cajaCarton = [&](float x, float y, float z, float w, float h, float d, float tono)
+            {
+                b.caja(x, y, z, w, h, d, carton * tono, BL);
+                b.caja(x, y + h, z, w * 0.14f, 0.004f, d, cinta, BL);
+            };
+        cajaCarton(-lx * 0.24f, 0.0f, 0.0f, lx * 0.48f, 0.42f, lz * 0.85f, 1.0f);
+        cajaCarton(lx * 0.25f, 0.0f, lz * 0.05f, lx * 0.46f, 0.36f, lz * 0.75f, 0.85f);
+        cajaCarton(-lx * 0.10f, 0.424f, -lz * 0.04f, lx * 0.50f, 0.32f, lz * 0.65f, 1.12f);
+        break;
+    }
+    case PR_CUBICULO:   // cubiculo de bano: paredes, puerta e inodoro
+    {
+        glm::vec3 panel(0.5f, 0.62f, 0.68f);
+        patas(lx, lz, 0.15f, 0.04f, GRIS);
+        for (int k = -1; k <= 1; k += 2)
+        {
+            b.caja(k * (lx * 0.5f - 0.02f), 0.15f, 0, 0.04f, 1.80f, lz, panel, BL, 0.3f);
+            b.caja(k * lx * 0.40f, 0.15f, lz * 0.5f - 0.02f, lx * 0.18f, 1.80f, 0.04f, panel, BL, 0.3f);
+        }
+        b.caja(0, 0.20f, lz * 0.5f - 0.02f, lx * 0.60f, 1.70f, 0.03f, panel * 0.8f, BL, 0.3f);   // puerta
+        b.caja(lx * 0.2f, 1.00f, lz * 0.5f + 0.005f, 0.04f, 0.1f, 0.02f, GRIS, MT, 0.7f);
+        b.cil(0, 0, -lz * 0.15f, 0.12f, 0.30f, BLANCO, BL, 0.6f, 64.0f);                         // inodoro
+        b.cil(0, 0.30f, -lz * 0.15f, 0.20f, 0.10f, BLANCO, BL, 0.6f, 64.0f);
+        b.caja(0, 0.38f, -lz * 0.38f, 0.42f, 0.36f, 0.17f, BLANCO, BL, 0.6f, 64.0f);             // tanque
+        break;
+    }
+    case PR_LAVAMANOS:
+    {
+        b.cil(0, 0, -lz * 0.1f, 0.07f, 0.75f, BLANCO, BL, 0.6f, 64.0f);
+        b.caja(0, 0.75f, 0, lx * 0.85f, 0.12f, lz * 0.85f, BLANCO, BL, 0.6f, 64.0f);
+        b.caja(0, 0.871f, lz * 0.05f, lx * 0.60f, 0.005f, lz * 0.50f, GRIS * 1.2f, BL, 0.7f, 64.0f);
+        b.cil(0, 0.87f, -lz * 0.30f, 0.018f, 0.15f, GRIS, MT, 0.8f, 64.0f);
+        b.caja(0, 1.00f, -lz * 0.22f, 0.025f, 0.025f, lz * 0.18f, GRIS, MT, 0.8f, 64.0f);
+        b.caja(0, 1.20f, -lz * 0.46f, lx * 0.80f, 0.65f, 0.03f, glm::vec3(0.55f, 0.7f, 0.78f), BL, 1.0f, 128.0f);  // espejo
+        break;
+    }
+    case PR_BANCA:
+    {
+        patas(lx * 0.9f, lz * 0.8f, 0.42f, 0.06f, OSCURO);
+        for (int k = -1; k <= 1; k++)
+            b.caja(0, 0.42f, k * lz * 0.33f, lx, 0.05f, lz * 0.28f, MADERA, MD);
+        break;
+    }
+    case PR_COLUMNA:
+    {
+        b.caja(0, 0, 0, lx, ALTO_LIBRE, lz, glm::vec3(0.7f), BL);
+        b.caja(0, 0, 0, lx * 1.04f, 0.10f, lz * 1.04f, OSCURO, BL);   // zocalo
+        break;
+    }
+    case PR_RECEPCION:
+    {
+        b.caja(0, 0, lz * 0.30f, lx, 1.05f, lz * 0.22f, MADERA * 0.8f, MD);           // frente alto
+        b.caja(0, 1.05f, lz * 0.30f, lx, 0.05f, lz * 0.36f, OSCURO, BL, 0.5f, 64.0f);
+        b.caja(0, 0.72f, -lz * 0.05f, lx * 0.96f, 0.05f, lz * 0.50f, MADERA, MD);     // zona de trabajo
+        for (int k = -1; k <= 1; k += 2)
+            b.caja(k * (lx * 0.5f - 0.03f), 0, 0, 0.06f, 0.95f, lz * 0.80f, MADERA * 0.7f, MD);
+        b.caja(-lx * 0.2f, 0.77f, -lz * 0.02f, 0.04f, 0.12f, 0.04f, NEGRO, BL);       // monitor
+        b.caja(-lx * 0.2f, 0.86f, -lz * 0.02f, 0.45f, 0.28f, 0.03f, NEGRO, BL, 0.4f, 48.0f);
         break;
     }
     default:
