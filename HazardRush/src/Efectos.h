@@ -182,11 +182,11 @@ struct Particulas
         if (lista.size() >= MAXIMO) return;
         Particula q;
         q.pos = p; q.tipo = BB_CHISPA; q.semilla = az.siguiente() * 50.0f;
-        q.vel = glm::vec3(az.rango(-0.7f, 0.7f), az.rango(1.0f, 2.8f) * fuerza, az.rango(-0.7f, 0.7f));
-        q.vidaMax = q.vida = az.rango(0.8f, 1.8f);
-        q.tam = az.rango(0.025f, 0.05f);
-        q.color = glm::vec3(1.0f, az.rango(0.35f, 0.65f), 0.12f);
-        q.gravedad = 3.2f;
+        q.vel = glm::vec3(az.rango(-1.6f, 1.6f) * fuerza, az.rango(1.5f, 3.4f) * fuerza, az.rango(-1.6f, 1.6f) * fuerza);
+        q.vidaMax = q.vida = az.rango(0.35f, 0.85f);
+        q.tam = az.rango(0.03f, 0.065f);
+        q.color = glm::vec3(1.0f, az.rango(0.45f, 0.75f), 0.18f);
+        q.gravedad = 5.5f;
         lista.push_back(q);
     }
     void humo(glm::vec3 p, float tam, float vida)
@@ -194,12 +194,12 @@ struct Particulas
         if (lista.size() >= MAXIMO) return;
         Particula q;
         q.pos = p; q.tipo = BB_HUMO; q.semilla = az.siguiente() * 50.0f;
-        q.vel = glm::vec3(az.rango(-0.15f, 0.15f), az.rango(0.5f, 1.0f), az.rango(-0.15f, 0.15f));
+        q.vel = glm::vec3(az.rango(-0.25f, 0.25f), az.rango(0.65f, 1.25f), az.rango(-0.25f, 0.25f));
         q.vidaMax = q.vida = vida;
         q.tam = tam;
-        float g = az.rango(0.05f, 0.14f);
-        q.color = glm::vec3(g, g, g * 0.95f);
-        q.gravedad = 0.0f;
+        float g = az.rango(0.08f, 0.18f);
+        q.color = glm::vec3(g, g, g * 0.96f);
+        q.gravedad = -0.25f;
         lista.push_back(q);
     }
     void espuma(glm::vec3 p, glm::vec3 dir)
@@ -222,10 +222,21 @@ struct Particulas
             Particula& q = lista[i];
             q.vida -= dt;
             if (q.vida <= 0.0f) { lista[i] = lista.back(); lista.pop_back(); continue; }
+            float k = 1.0f - (q.vida / std::max(q.vidaMax, 0.001f));
             q.vel.y -= q.gravedad * dt;
-            if (q.tipo == BB_HUMO) q.vel *= (1.0f - 0.6f * dt);
+            if (q.tipo == BB_CHISPA)
+            {
+                q.vel.x *= (1.0f - 1.5f * dt);
+                q.vel.z *= (1.0f - 1.5f * dt);
+            }
+            else
+            {
+                q.vel.x += std::sin(k * 8.0f + q.semilla) * 0.35f * dt;
+                q.vel.z += std::cos(k * 7.0f + q.semilla) * 0.35f * dt;
+                q.vel *= (1.0f - 0.5f * dt);
+            }
             q.pos += q.vel * dt;
-            if (q.pos.y > techoY - 0.05f) { q.pos.y = techoY - 0.05f; q.vel.y = 0.0f; q.vel.x += 0.3f * dt; }
+            if (q.pos.y > techoY - 0.05f) { q.pos.y = techoY - 0.05f; if (q.vel.y > 0.0f) q.vel.y = 0.0f; q.vel.x += 0.3f * dt; }
             i++;
         }
     }

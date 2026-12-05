@@ -549,32 +549,24 @@ public:
         int pj = jug.piso;
         for (int p = std::max(0, pj - 1); p <= std::min(E.nPisos - 1, pj + 1); p++)
         {
-            float yTecho = p * ALTO_PISO + ALTO_LIBRE;
+            float yTecho = p * ALTO_PISO + ALTO_LIBRE - 0.04f;
             for (int z = 0; z < E.D; z++)
                 for (int x = 0; x < E.W; x++)
                 {
                     if (E.pisos[p].tipo[E.idx(x, z)] == C_VACIO) continue;
                     float dc = humo.en(p, x, z);
-                    if (dc < 0.03f) continue;
-                    // altura en las 4 esquinas, promediando solo vecinos conectados
-                    float dep[2][2];
-                    for (int cz2 = 0; cz2 < 2; cz2++)
-                        for (int cx2 = 0; cx2 < 2; cx2++)
-                        {
-                            int sx = cx2 ? 1 : -1, sz = cz2 ? 1 : -1;
-                            float suma = dc; int n = 1;
-                            if (E.dentro(x + sx, z) && E.pasoHumo(p, x, z, sx > 0 ? 0 : 1) > 0.5f) { suma += humo.en(p, x + sx, z); n++; }
-                            if (E.dentro(x, z + sz) && E.pasoHumo(p, x, z, sz > 0 ? 2 : 3) > 0.5f) { suma += humo.en(p, x, z + sz); n++; }
-                            dep[cz2][cx2] = SistemaHumo::profundidad(suma / n);
-                        }
-                    auto vtx = [&](float vx, float vz, float depth)
-                    {
-                        float a = limitar(depth / 0.5f, 0.0f, 1.0f);
-                        agregarVertice(m, glm::vec3(vx, yTecho - depth, vz), glm::vec3(a, 0, 0), glm::vec2(vx, vz), glm::vec3(0, -1, 0));
-                    };
+                    if (dc < 0.08f) continue;
+
+                    float depth = std::min(0.32f, SistemaHumo::profundidad(dc) * 0.55f);
+                    float a = limitar((dc - 0.08f) / 0.55f, 0.0f, 1.0f);
+                    float y = yTecho - depth;
+
                     unsigned int i0 = (unsigned int)(m.vertices.size() / FLOATS_POR_VERTICE);
-                    vtx((float)x, (float)z, dep[0][0]); vtx(x + 1.0f, (float)z, dep[0][1]);
-                    vtx(x + 1.0f, z + 1.0f, dep[1][1]); vtx((float)x, z + 1.0f, dep[1][0]);
+                    glm::vec3 dato(a, 0.0f, 0.0f);
+                    agregarVertice(m, glm::vec3((float)x, y, (float)z), dato, glm::vec2((float)x, (float)z), glm::vec3(0, -1, 0));
+                    agregarVertice(m, glm::vec3(x + 1.0f, y, (float)z), dato, glm::vec2(x + 1.0f, (float)z), glm::vec3(0, -1, 0));
+                    agregarVertice(m, glm::vec3(x + 1.0f, y, z + 1.0f), dato, glm::vec2(x + 1.0f, z + 1.0f), glm::vec3(0, -1, 0));
+                    agregarVertice(m, glm::vec3((float)x, y, z + 1.0f), dato, glm::vec2((float)x, z + 1.0f), glm::vec3(0, -1, 0));
                     m.indices.insert(m.indices.end(), { i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3 });
                 }
         }
@@ -623,7 +615,7 @@ public:
         {
             glDepthMask(GL_FALSE);
             s.setInt("modo", MODO_TRANSLUCIDO);
-            pintar(s, mallaHumo.o, glm::mat4(1.0f), glm::vec3(0.16f, 0.15f, 0.14f), r.tex.humo, 0, 1, 0, 0.9f);
+            pintar(s, mallaHumo.o, glm::mat4(1.0f), glm::vec3(0.07f, 0.068f, 0.065f), r.tex.humo, 0, 1, 0, 0.42f);
             glDepthMask(GL_TRUE);
             s.setInt("modo", MODO_OBJETO);
         }

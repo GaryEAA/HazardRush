@@ -100,28 +100,48 @@ void main()
 	}
 	if (modo == 5)   // capa de humo translucida
 	{
-		vec2 uv = TexCoords * 0.35 + vec2(tiempo * 0.012, tiempo * 0.008);
-		float n = texture(tex0, uv).a * 0.6 + texture(tex0, uv * 2.3 - tiempo * 0.01).a * 0.4;
-		vec3 base = colorBase * (0.6 + 0.8 * n);
-		vec3 lit = base * (0.25 + 0.0) ;
+		vec2 uv1 = TexCoords * 0.25 + vec2(tiempo * 0.015, tiempo * 0.01);
+		vec2 uv2 = TexCoords * 0.55 - vec2(tiempo * 0.01, -tiempo * 0.014);
+
+		float texN = texture(tex0, uv1).a * 0.55 + texture(tex0, uv2).a * 0.45;
+		float procN = ruido(TexCoords * 0.8 + vec2(tiempo * 0.04, -tiempo * 0.03));
+		float mezcla = clamp(texN * 0.65 + procN * 0.55, 0.0, 1.0);
+
+		vec3 base = colorBase * (0.5 + 0.75 * mezcla);
+		vec3 lit = base * 0.28;
 		for (int i = 0; i < nLuces; i++)
 		{
 			float d = length(luzPos[i] - FragPos);
-			lit += base * luzCol[i] / (1.0 + luzAtt[i] * d * d) * 0.55;
+			lit += base * luzCol[i] / (1.0 + luzAtt[i] * d * d) * 0.30;
 		}
-		FragColor = vec4(aplicarNiebla(lit), clamp(alfa * ourColor.r * (0.55 + 0.7 * n), 0.0, 0.93));
+
+		float alphaFinal = clamp(alfa * ourColor.r * mezcla, 0.0, 0.60);
+		FragColor = vec4(aplicarNiebla(lit), alphaFinal);
 		return;
 	}
 	if (modo == 7)   // billboards: llama / chispa / humo
 	{
 		vec2 p = TexCoords;                 // 0..1
 		float tipo = Normal.y, semilla = Normal.z, a = Normal.x;
-		if (tipo < 0.5)                      // LLAMA
+		if (tipo < 0.5)                     // LLAMA
 		{
+			float py = clamp(TexCoords.y, 0.0, 1.0);
+			float x = (TexCoords.x - 0.5) * 2.0;
 
-			float x = (p.x - 0.5) * 2.0;
-			float forma = step(abs(x), 1.0 - p.y);
-			FragColor = vec4(vec3(1.0, 0.45, 0.1) * 2.0, forma * a);
+			float turb1 = sin(py * 9.5 - tiempo * 12.0 + semilla * 3.1 + x * 3.5);
+			float turb2 = cos(py * 17.0 - tiempo * 18.0 - semilla * 5.7 - x * 6.0);
+			float deriva = (turb1 * 0.65 + turb2 * 0.35) * (0.12 + 0.26 * py);
+
+			float ancho = mix(0.65, 0.12, pow(py, 1.2));
+			float perfil = 1.0 - smoothstep(0.0, 0.85, abs(x + deriva) / max(ancho, 0.04));
+			float punta = 1.0 - smoothstep(0.35, 1.0, py + abs(deriva) * 0.35);
+			float forma = clamp(perfil * punta * smoothstep(0.0, 0.08, py), 0.0, 1.0);
+
+			float calor = clamp(forma * (1.15 - 0.5 * py), 0.0, 1.0);
+			vec3 col = mix(vec3(0.9, 0.15, 0.02), vec3(1.0, 0.52, 0.06), smoothstep(0.1, 0.65, calor));
+			col = mix(col, vec3(1.0, 0.94, 0.5), smoothstep(0.65, 1.0, calor));
+
+			FragColor = vec4(col * 1.8, forma * a);
 		}
 		else if (tipo < 1.5)                 // CHISPA / BRASA
 		{
