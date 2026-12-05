@@ -42,36 +42,57 @@ inline bool alturaSuelo(const Edificio& e, float x, float z, float y, float& sal
 {
     if (x < -0.4f || z < -0.4f || x > e.W + 0.4f || z > e.D + 0.4f)
     {
-        salida = 0.0f;   // exterior (suelo exterior a nivel 0)
+        salida = 0.0f;
         return true;
     }
     for (const Nucleo& n : e.nucleos)
     {
         LocalNucleo l = aLocal(n, x, z);
         if (!l.dentro) continue;
-        float mejor = -1e9f; bool hay = false;
+        float mejor = -1e9f;
+        bool hay = false;
         for (int k = 0; k < e.nPisos; k++)
         {
-            float yk = k * ALTO_PISO, s;
+            float yk = k * ALTO_PISO;
+            float s = yk;
             bool valida = false;
-            if (l.v < ESC_ENTRADA) { s = yk; valida = true; }
+            if (l.v < ESC_ENTRADA)
+            {
+                s = yk;
+                valida = true;
+            }
             else if (k <= e.nPisos - 2)
             {
                 if (l.v < ESC_ENTRADA + ESC_TRAMO)
                 {
-                    if (l.u >= 0.1f && l.u <= 1.85f) { s = yk + alturaTramoIzq(l.v); valida = true; }
-                    else if (l.u >= 2.15f && l.u <= 3.9f) { s = yk + alturaTramoDer(l.v); valida = true; }
+                    if (l.u >= 0.05f && l.u <= 1.85f) { s = yk + alturaTramoIzq(l.v); valida = true; }
+                    else if (l.u >= 2.15f && l.u <= 3.95f) { s = yk + alturaTramoDer(l.v); valida = true; }
+                    else { s = yk; valida = true; }
                 }
-                else if (l.u >= 0.1f && l.u <= 3.9f && l.v <= 6.9f) { s = yk + ESC_SUBE; valida = true; }
+                else if (l.u >= 0.05f && l.u <= 3.95f && l.v <= 6.95f)
+                {
+                    s = yk + ESC_SUBE;
+                    valida = true;
+                }
+            }
+            else
+            {
+                s = yk;
+                valida = true;
             }
             if (!valida) continue;
-            if (s <= y + 0.5f && s >= y - 0.7f && s > mejor) { mejor = s; hay = true; }
+            if (s <= y + 0.65f && s >= y - 0.85f && s > mejor)
+            {
+                mejor = s;
+                hay = true;
+            }
         }
-        if (!hay) return false;
-        salida = mejor;
-        return true;
+        if (hay)
+        {
+            salida = mejor;
+            return true;
+        }
     }
-    // fuera de nucleos: piso plano mas cercano
     int k = (int)std::floor(y / ALTO_PISO + 0.5f);
     k = std::max(0, std::min(e.nPisos - 1, k));
     salida = k * ALTO_PISO;
@@ -154,6 +175,7 @@ struct Fisica
         float h;
         if (!alturaSuelo(e, q.x, q.y, j.pos.y, h)) return false;
         j.pos.x = q.x; j.pos.z = q.y; j.pos.y = h;
+        j.piso = std::max(0, std::min(e.nPisos - 1, (int)std::floor(j.pos.y / ALTO_PISO + 0.05f)));
         return true;
     }
 };
