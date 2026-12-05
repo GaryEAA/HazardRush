@@ -141,13 +141,13 @@ struct DibujoEdificio
         auto muroH = [&](float xa, float xb, int j, int mat)
         {
             Lote& L = mp.lotes[mat == 1 ? L_CONCRETO : (mat >= 2 ? L_FACHADA : L_PARED)];
-            caja(L.m, xa - g, y0, j - g, xb + g, y0 + ALTO_PISO, j + g, 2.0f);
+            caja(L.m, xa - g, y0, j - g, xb + g, y0 + ALTO_PISO - 0.004f, j + g, 2.0f);
             if (mat == 0) { caja(mp.lotes[L_ZOCALO].m, xa - g - 0.012f, y0, j - g - 0.012f, xb + g + 0.012f, y0 + 0.12f, j + g + 0.012f, 1.0f); }
         };
         auto muroV = [&](int i, float za, float zb, int mat)
         {
             Lote& L = mp.lotes[mat == 1 ? L_CONCRETO : (mat >= 2 ? L_FACHADA : L_PARED)];
-            caja(L.m, i - g, y0, za - g, i + g, y0 + ALTO_PISO, zb + g, 2.0f);
+            caja(L.m, i - g, y0, za - g, i + g, y0 + ALTO_PISO - 0.004f, zb + g, 2.0f);
             if (mat == 0) { caja(mp.lotes[L_ZOCALO].m, i - g - 0.012f, y0, za - g - 0.012f, i + g + 0.012f, y0 + 0.12f, zb + g + 0.012f, 1.0f); }
         };
         // ---- ventanas centradas por sala
@@ -269,16 +269,20 @@ struct DibujoEdificio
             rectNucleo(n, 0.0f, 0.0f, NUC_ANCHO, ESC_ENTRADA, x0, z0, x1, z1);
             planoY(C, x0, z0, x1, z1, y0, true, 2.0f);
             planoY(mp.lotes[L_TECHO].m, x0, z0, x1, z1, y0 + ALTO_LIBRE, false, 1.0f);
+            caja(C, x0, y0 + ALTO_LIBRE, z0, x1, y0 + ALTO_PISO, z1, 2.0f);
             if (p == 0)
             {
                 rectNucleo(n, 0.0f, ESC_ENTRADA, NUC_ANCHO, NUC_PROF, x0, z0, x1, z1);
                 planoY(C, x0, z0, x1, z1, y0, true, 2.0f);
+                // baranda en planta baja (no hay tramo hacia abajo)
+                rectNucleo(n, 2.05f, ESC_ENTRADA, NUC_ANCHO, ESC_ENTRADA + 0.1f, x0, z0, x1, z1);
+                caja(mp.lotes[L_METAL].m, x0, y0, z0, x1, y0 + 1.1f, z1, 1.0f);
             }
             if (p == e.nPisos - 1)   // azotea: cierra el pozo
             {
                 rectNucleo(n, 0.0f, ESC_ENTRADA, NUC_ANCHO, NUC_PROF, x0, z0, x1, z1);
                 planoY(C, x0, z0, x1, z1, y0 + ALTO_LIBRE, false, 2.0f);
-                // baranda en la mitad izquierda (no hay tramo hacia arriba)
+                caja(C, x0, y0 + ALTO_LIBRE, z0, x1, y0 + ALTO_PISO, z1, 2.0f);
                 rectNucleo(n, 0.0f, ESC_ENTRADA, 1.95f, ESC_ENTRADA + 0.1f, x0, z0, x1, z1);
                 caja(mp.lotes[L_METAL].m, x0, y0, z0, x1, y0 + 1.1f, z1, 1.0f);
             }

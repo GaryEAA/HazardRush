@@ -82,7 +82,6 @@ inline bool alturaSuelo(const Edificio& e, float x, float z, float y, float& sal
             }
             else
             {
-                // En el último piso, solo el nivel del piso o la bajada del tramo derecho si está cerca en y
                 if (l.v < ESC_ENTRADA + ESC_TRAMO && l.u >= 2.05f)
                 {
                     s = yk + alturaTramoDer(l.v) - ESC_SUBE;
@@ -97,10 +96,9 @@ inline bool alturaSuelo(const Edificio& e, float x, float z, float y, float& sal
 
             if (!valida) continue;
 
-            float diff = s - y; // positivo = subir, negativo = bajar
-            // Evita teletransportarse hacia arriba en planta baja o huecos sin escalera
-            if (diff > 0.45f) continue;
-            if (diff < -1.85f) continue;
+            float diff = s - y;
+            if (diff > 0.85f) continue;
+            if (diff < -2.2f) continue;
 
             float score = std::fabs(diff);
             if (score < mejorScore)
@@ -161,54 +159,61 @@ inline Colisionador cajaPuerta(const Puerta& pu)
     return { pu.i - g, (float)pu.j, pu.i + g, (float)(pu.j + pu.ancho) };
 }
 
-struct Fisica
-{
-    // intenta mover; devuelve true si se movio. Abre puertas si se empuja contra ellas.
-    static bool mover(Edificio& e, Jugador& j, glm::vec2 delta, float radio, std::vector<int>* puertasTocadas = nullptr)
+    struct Fisica
     {
-        int p = (int)std::floor(j.pos.y / ALTO_PISO + 0.5f);
-        p = std::max(0, std::min(e.nPisos - 1, p));
-        Piso& pi = e.pisos[p];
-        glm::vec2 q(j.pos.x + delta.x, j.pos.z + delta.y);
-        for (int it = 0; it < 3; it++)
+        // intenta mover; devuelve true si se movio. Abre puertas si se empuja contra ellas.
+        static bool mover(Edificio& e, Jugador& j, glm::vec2 delta, float radio, std::vector<int>* puertasTocadas = nullptr)
         {
-            for (const Colisionador& c : pi.muros)
-                if (q.x > c.x0 - radio - 0.1f && q.x < c.x1 + radio + 0.1f && q.y > c.z0 - radio - 0.1f && q.y < c.z1 + radio + 0.1f)
-                    empujar(q, radio, c);
-            for (const Prop& pr : pi.props)
+            int p = (int)std::floor(j.pos.y / ALTO_PISO + 0.5f);
+            p = std::max(0, std::min(e.nPisos - 1, p));
+            Piso& pi = e.pisos[p];
+            glm::vec2 q(j.pos.x + delta.x, j.pos.z + delta.y);
+            for (int it = 0; it < 3; it++)
             {
-                if (!pr.solido || pr.estado == 2) continue;
-                if (std::fabs(pr.pos.x - q.x) > 2.5f || std::fabs(pr.pos.z - q.y) > 2.5f) continue;
-                empujar(q, radio, cajaProp(pr));
-            }
-            for (size_t id = 0; id < e.puertas.size(); id++)
-            {
-                const Puerta& pu = e.puertas[id];
-                if (pu.piso != p || pu.tipo == P_ARCO) continue;
-                if (pu.abierta > 0.72f || pu.quemada) continue;
-                Colisionador c = cajaPuerta(pu);
-                if (empujar(q, radio, c) && puertasTocadas) puertasTocadas->push_back((int)id);
-            }
-            for (const Nucleo& n : e.nucleos)
-            {
-                glm::vec2 a = n.aMundo(1.85f, ESC_ENTRADA), b = n.aMundo(2.15f, ESC_ENTRADA + ESC_TRAMO);
-                Colisionador c = { std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y) };
-                empujar(q, radio, c);
-
-                if (p == e.nPisos - 1)
+                for (const Colisionador& c : pi.muros)
+                    if (q.x > c.x0 - radio - 0.1f && q.x < c.x1 + radio + 0.1f && q.y > c.z0 - radio - 0.1f && q.y < c.z1 + radio + 0.1f)
+                        empujar(q, radio, c);
+                for (const Prop& pr : pi.props)
                 {
-                    glm::vec2 va = n.aMundo(0.0f, ESC_ENTRADA), vb = n.aMundo(1.95f, ESC_ENTRADA + 0.15f);
-                    Colisionador baranda = { std::min(va.x, vb.x), std::min(va.y, vb.y), std::max(va.x, vb.x), std::max(va.y, vb.y) };
-                    empujar(q, radio, baranda);
+                    if (!pr.solido || pr.estado == 2) continue;
+                    if (std::fabs(pr.pos.x - q.x) > 2.5f || std::fabs(pr.pos.z - q.y) > 2.5f) continue;
+                    empujar(q, radio, cajaProp(pr));
+                }
+                for (size_t id = 0; id < e.puertas.size(); id++)
+                {
+                    const Puerta& pu = e.puertas[id];
+                    if (pu.piso != p || pu.tipo == P_ARCO) continue;
+                    if (pu.abierta > 0.72f || pu.quemada) continue;
+                    Colisionador c = cajaPuerta(pu);
+                    if (empujar(q, radio, c) && puertasTocadas) puertasTocadas->push_back((int)id);
+                }
+                for (const Nucleo& n : e.nucleos)
+                {
+                    glm::vec2 a = n.aMundo(1.85f, ESC_ENTRADA), b = n.aMundo(2.15f, ESC_ENTRADA + ESC_TRAMO);
+                    Colisionador c = { std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y) };
+                    empujar(q, radio, c);
+
+                    if (p == e.nPisos - 1)
+                    {
+                        glm::vec2 va = n.aMundo(0.0f, ESC_ENTRADA), vb = n.aMundo(1.95f, ESC_ENTRADA + 0.15f);
+                        Colisionador baranda = { std::min(va.x, vb.x), std::min(va.y, vb.y), std::max(va.x, vb.x), std::max(va.y, vb.y) };
+                        empujar(q, radio, baranda);
+                    }
+
+                    if (p == 0)
+                    {
+                        glm::vec2 ba = n.aMundo(2.05f, ESC_ENTRADA), bb = n.aMundo(NUC_ANCHO, ESC_ENTRADA + 0.15f);
+                        Colisionador barandaPB = { std::min(ba.x, bb.x), std::min(ba.y, bb.y), std::max(ba.x, bb.x), std::max(ba.y, bb.y) };
+                        empujar(q, radio, barandaPB);
+                    }
                 }
             }
+            float h;
+            if (!alturaSuelo(e, q.x, q.y, j.pos.y, h)) return false;
+            j.pos.x = q.x;
+            j.pos.z = q.y;
+            j.pos.y = h;
+            j.piso = std::max(0, std::min(e.nPisos - 1, (int)std::floor(j.pos.y / ALTO_PISO + 0.05f)));
+            return true;
         }
-        float h;
-        if (!alturaSuelo(e, q.x, q.y, j.pos.y, h)) return false;
-        j.pos.x = q.x;
-        j.pos.z = q.y;
-        j.pos.y = h;
-        j.piso = std::max(0, std::min(e.nPisos - 1, (int)std::floor(j.pos.y / ALTO_PISO + 0.05f)));
-        return true;
-    }
-};
+    };

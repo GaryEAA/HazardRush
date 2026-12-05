@@ -282,9 +282,8 @@ public:
                 for (int x = n.x0; x < n.x0 + 4; x++) { pi.tipo[e.idx(x, z)] = C_NUCLEO; pi.zona[e.idx(x, z)] = (int16_t)zN; }
             fijarMuroV(p, n.x0, z0, z0 + 7); fijarMuroV(p, n.x0 + 4, z0, z0 + 7);
             fijarMuroH(p, n.x0, n.x0 + 4, n.lado < 0 ? z0 : z0 + 7);
-            int idp = crearPuerta(p, true, n.x0 + 1, n.zBorde, 2, P_CORTAFUEGO, -n.lado * -1, "");
-            // la hoja gira hacia el pasillo
-            e.puertas[idp].lado = (n.lado < 0) ? +1 : -1;
+            int idp = crearPuerta(p, true, n.x0 + 2, n.zBorde, 1, P_CORTAFUEGO, (n.lado < 0) ? -1 : +1, "");
+            e.puertas[idp].lado = (n.lado < 0) ? -1 : +1;
             e.puertas[idp].zonaA = zN; e.puertas[idp].zonaB = zPas;
             n.puerta[p] = idp;
             conectarZonas(zN, zPas);
@@ -719,18 +718,23 @@ public:
             // sobre cada puerta de nucleo (escalera)
             for (const Nucleo& n : e.nucleos)
             {
+                const Puerta& pu = e.puertas[n.puerta[p]];
                 Cartel c; c.piso = p; c.textura = "nucleo.png"; c.ancho = 0.9f; c.alto = 0.34f; c.elevacion = 2.45f;
                 glm::vec2 cc = n.aMundo(2.0f, 0.0f);
-                c.pos = glm::vec3(cc.x, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f)); c.normal = glm::vec3(0, 0, n.lado < 0 ? 1.0f : -1.0f);
+                c.pos = glm::vec3(pu.centro.x, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f));
+                c.normal = glm::vec3(0, 0, n.lado < 0 ? 1.0f : -1.0f);
                 pi.carteles.push_back(c);
                 Cartel num; num.piso = p; num.textura = "piso" + std::to_string(p + 1) + ".png"; num.ancho = 0.5f; num.alto = 0.25f; num.elevacion = 1.75f;
                 num.pos = glm::vec3((float)n.x0 + 0.5f, 0, cc.y + (n.lado < 0 ? 0.08f : -0.08f));
                 num.normal = c.normal;
                 pi.carteles.push_back(num);
                 // dentro del nucleo, en el muro del fondo
-                Cartel in; in.piso = p; in.textura = "piso" + std::to_string(p + 1) + ".png"; in.ancho = 1.0f; in.alto = 0.5f; in.elevacion = 1.7f;
+                Cartel in; in.piso = p; in.textura = "piso" + std::to_string(p + 1) + ".png";
+                in.ancho = 1.0f; in.alto = 0.42f; in.elevacion = 2.45f;
                 glm::vec2 f = n.aMundo(2.0f, 6.88f);
-                in.pos = glm::vec3(f.x, 0, f.y); in.normal = glm::vec3(0, 0, n.lado < 0 ? 1.0f : -1.0f); in.emisivo = false;
+                in.pos = glm::vec3(f.x, 0, f.y);
+                in.normal = glm::vec3(0, 0, n.lado < 0 ? 1.0f : -1.0f);
+                in.emisivo = false;
                 pi.carteles.push_back(in);
             }
 
