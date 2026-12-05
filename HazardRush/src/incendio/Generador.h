@@ -660,37 +660,59 @@ public:
 
     void bloquear(const Dificultad& dif)
     {
-        int n = dif.bloqueo == 0 ? 0 : (dif.bloqueo == 1 ? 1 : 3);
+        int n = dif.bloqueo <= 0 ? 0 : (dif.bloqueo == 1 ? 1 : 3);
+        if (n <= 0) return;
+
+        auto tieneRutaTodosLosPisos = [&]() -> bool
+            {
+                std::vector<int> d = campoDistancias(e, false);
+                for (int p = 0; p < e.nPisos; p++)
+                {
+                    bool algun = false;
+                    for (int z = 0; z < e.D && !algun; z++)
+                        for (int x = 0; x < e.W && !algun; x++)
+                            if (e.pisos[p].tipo[e.idx(x, z)] == C_PASILLO && d[nodoId(e, p, x, z)] >= 0)
+                                algun = true;
+                    if (!algun) return false;
+                }
+                return true;
+            };
+
         for (int k = 0; k < n; k++)
         {
-            bool nucleo = !e.nucleos.empty() && az.siguiente() < 0.6f;
+            bool nucleo = !e.nucleos.empty() && az.siguiente() < 0.65f;
             if (nucleo)
             {
                 int ni = az.entero((int)e.nucleos.size());
                 int p = az.entero(e.nPisos);
-                if (e.nucleos[ni].puerta[p] >= 0) e.puertas[e.nucleos[ni].puerta[p]].atascada = true;
-                e.nucleos[ni].atascadoEnPiso[p] = true;
+                int idp = (p >= 0 && p < 8) ? e.nucleos[ni].puerta[p] : -1;
+                if (idp >= 0 && idp < (int)e.puertas.size())
+                {
+                    bool prevAtascada = e.puertas[idp].atascada;
+                    bool prevAtascadoNuc = e.nucleos[ni].atascadoEnPiso[p];
+                    e.puertas[idp].atascada = true;
+                    e.nucleos[ni].atascadoEnPiso[p] = true;
+                    if (!tieneRutaTodosLosPisos())
+                    {
+                        e.puertas[idp].atascada = prevAtascada;
+                        e.nucleos[ni].atascadoEnPiso[p] = prevAtascadoNuc;
+                    }
+                }
             }
-            else
+            else if (!e.salidas.empty())
             {
                 int s = e.salidas[az.entero((int)e.salidas.size())];
-                e.puertas[s].atascada = true;
+                if (s >= 0 && s < (int)e.puertas.size())
+                {
+                    bool prevAtascada = e.puertas[s].atascada;
+                    e.puertas[s].atascada = true;
+                    if (!tieneRutaTodosLosPisos())
+                    {
+                        e.puertas[s].atascada = prevAtascada;
+                    }
+                }
             }
         }
-        // validar: debe seguir existiendo una salida desde cada piso; si no, deshacer bloqueos
-        std::vector<int> d = campoDistancias(e, false);
-        bool ok = true;
-        for (int p = 0; p < e.nPisos && ok; p++)
-        {
-            bool algun = false;
-            for (int z = 0; z < e.D && !algun; z++)
-                for (int x = 0; x < e.W && !algun; x++)
-                    if (e.pisos[p].tipo[e.idx(x, z)] == C_PASILLO && d[nodoId(e, p, x, z)] >= 0) algun = true;
-            ok = algun;
-        }
-        // y que cada pasillo tenga al menos 2 salidas distintas en el diseno
-        if (!ok)
-            for (auto& pu : e.puertas) pu.atascada = false;
     }
     
     // --- carteles

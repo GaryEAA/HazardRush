@@ -295,18 +295,19 @@ public:
         for (Puerta& pu : edificio.puertas)
         {
             if (pu.tipo == P_ARCO || pu.quemada) continue;
+            if (pu.atascada) { pu.objetivo = 0.0f; pu.tAbierta = 0.0f; }
             if (pu.abierta < pu.objetivo) pu.abierta = std::min(pu.objetivo, pu.abierta + dt * 2.0f);
             else if (pu.abierta > pu.objetivo) pu.abierta = std::max(pu.objetivo, pu.abierta - dt * 2.0f);
             if (pu.abierta > 0.5f)
             {
                 pu.tAbierta += dt;
                 // las puertas cortafuego se cierran solas si nadie esta cerca
-                if (pu.tipo == P_CORTAFUEGO && pu.tAbierta > 4.0f && pu.piso == jug.piso)
+                if (pu.tipo == P_CORTAFUEGO && pu.tAbierta > 2.5f && pu.piso == jug.piso)
                 {
                     float dx = pu.centro.x - jug.pos.x, dz = pu.centro.z - jug.pos.z;
-                    if (dx * dx + dz * dz > 2.6f * 2.6f) pu.objetivo = 0.0f;
+                    if (dx * dx + dz * dz > 2.4f * 2.4f) pu.objetivo = 0.0f;
                 }
-                else if (pu.tipo == P_CORTAFUEGO && pu.tAbierta > 4.0f && pu.piso != jug.piso) pu.objetivo = 0.0f;
+                else if (pu.tipo == P_CORTAFUEGO && pu.tAbierta > 2.5f && pu.piso != jug.piso) pu.objetivo = 0.0f;
             }
             else pu.tAbierta = 0.0f;
         }
@@ -354,7 +355,7 @@ public:
         }
         Puerta* pu = puertaMirada(2.4f);
         if (!pu) return;
-        if (pu->atascada) { mensajeTemporal("Esta puerta esta BLOQUEADA", 2.0f); return; }
+        if (pu->atascada) { pu->objetivo = 0.0f; mensajeTemporal("Esta puerta esta BLOQUEADA", 2.0f); return; }
         if (pu->objetivo > 0.5f)
         {
             pu->objetivo = 0.0f;
