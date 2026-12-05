@@ -9,7 +9,7 @@ const int MAX_PISOS = 4;
 
 // 1 = edificio de 2 a 4 pisos con escaleras
 // 0 = SOLO planta baja (version inicial). Solo se activará despues de terminar la tarea [O1].
-#define MULTIPISO 0
+#define MULTIPISO 1
 
 // geometria de la escalera (coordenadas locales u,v del nucleo)
 const float NUC_ANCHO = 4.0f;
