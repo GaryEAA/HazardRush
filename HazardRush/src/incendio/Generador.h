@@ -203,6 +203,12 @@ public:
             Nucleo c; c.x0 = e.W / 2 - 6 + az.entero(4); c.zBorde = e.zc0; c.lado = -1; c.letra = 'C';
             e.nucleos.push_back(c);
         }
+
+        // Limitar cantidad de escaleras segun altura y ancho del edificio
+        size_t maxN = 2;
+        if (e.nPisos <= 2 && e.W < 48) maxN = 1;
+        else if (e.W < 46) maxN = 1;
+        if (e.nucleos.size() > maxN) e.nucleos.resize(maxN);
     }
 
     bool enNucleo(int x, int z) const
@@ -716,7 +722,6 @@ public:
                 };
 
             // sobre cada puerta de nucleo (escalera)
-// sobre cada puerta de nucleo (escalera)
             for (const Nucleo& n : e.nucleos)
             {
                 int idp = n.puerta[p];
