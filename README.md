@@ -61,14 +61,14 @@ propaga, humo, alarma, menu con dificultad y resultado. Los **niveles de dificul
 ### OPCIONAL
 | ID | Tarea | Quien | Donde | Dificultad | Estado |
 |---|---|---|---|---|---|
-| O1 | **Varios pisos y escaleras**: poner `MULTIPISO 1` y completar `alturaSuelo` / mallas de escalera | Gary Añanga | `Edificio.h`, `Jugador.h`, `DibujoEdificio.h` | 🦁 | 🔄 |
+| O1 | **Varios pisos y escaleras**: poner `MULTIPISO 1` y completar `alturaSuelo` / mallas de escalera | Gary Añanga | `Edificio.h`, `Jugador.h`, `DibujoEdificio.h` | 🦁 | ✅ |
 | O2 | **Bloom** (framebuffer HDR, extraer brillo, blur gaussiano ping-pong) | Sin asignar | `Efectos.h` -> `PostProceso::terminar` | 🦁 | ⬜ |
-| O3 | **Llamas procedurales** (shader) + **chispas y humo** (particulas) | Sin asignar | `fragmentShader.glsl` modo 7, `Efectos.h` | 🦁 | ⬜ |
+| O3 | **Llamas procedurales** (shader) + **chispas y humo** (particulas) | Gary Añanga | `fragmentShader.glsl` modo 7, `Efectos.h` | 🦁 | ✅ |
 | O4 | **Linterna** (spot) + **corte de luz** + luces de emergencia | Sin asignar | shader (`linternaOn`), `Incendio.h` | 🐱 | ⬜ |
 | O5 | **Mas muebles**: sofa, mesa de reuniones, planta, impresora, servidores con LEDs, cocina, baños... | Jadhe Sotelo | `DibujoProps.h` | 🐣 | ✅ |
-| O6 | **Plano de evacuacion** (tecla M) | Sin asignar | `HUDIncendio.h` -> `dibujarPlano` | 🐱 | ⬜ |
+| O6 | **Plano de evacuacion** (tecla M) | Gary Añanga | `HUDIncendio.h` -> `dibujarPlano` | 🐱 | ✅ |
 | O7 | **Extintor**: tomarlo (E) y rociar (clic) | Sin asignar | `Incendio.h` -> `usarExtintor` | 🐱 | ⬜ |
-| O8 | **Puertas cortafuego** que se cierran solas, puertas atascadas/bloqueadas | Sin asignar | `Incendio.h` -> `actualizarPuertas`, `Generador.h` -> `bloquear` | 🐱 | ⬜ |
+| O8 | **Puertas cortafuego** que se cierran solas, puertas atascadas/bloqueadas | Gary Añanga | `Incendio.h` -> `actualizarPuertas`, `Generador.h` -> `bloquear` | 🐱 | ✅ |
 | O9 | Mas variacion del generador (tipos de sala, distribucion de muebles) | Sin asignar | `Generador.h` | 🐱 | ⬜ |
 | O10 | **Panel ImGui de calibracion** (F1): sliders para ajustar la dificultad sin recompilar | Gary Añanga | `vendor/imgui`, `Ajustes.h`, `PanelDebug.h`, `main.cpp` | 🐱 | ✅ |
 | O11 | **Siguiente escenario**: Sismo (reusa Jugador, HUD, menus; solo cambia la simulacion) | No hay valiente | clase `Escenario` | 💀 | ⬜ |
