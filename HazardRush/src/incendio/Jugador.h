@@ -45,17 +45,22 @@ inline bool alturaSuelo(const Edificio& e, float x, float z, float y, float& sal
         salida = 0.0f;
         return true;
     }
+
     for (const Nucleo& n : e.nucleos)
     {
         LocalNucleo l = aLocal(n, x, z);
         if (!l.dentro) continue;
-        float mejor = -1e9f;
+
+        float mejor = y;
+        float mejorScore = 1e9f;
         bool hay = false;
+
         for (int k = 0; k < e.nPisos; k++)
         {
             float yk = k * ALTO_PISO;
             float s = yk;
             bool valida = false;
+
             if (l.v < ESC_ENTRADA)
             {
                 s = yk;
@@ -65,11 +70,11 @@ inline bool alturaSuelo(const Edificio& e, float x, float z, float y, float& sal
             {
                 if (l.v < ESC_ENTRADA + ESC_TRAMO)
                 {
-                    if (l.u >= 0.05f && l.u <= 1.85f) { s = yk + alturaTramoIzq(l.v); valida = true; }
-                    else if (l.u >= 2.15f && l.u <= 3.95f) { s = yk + alturaTramoDer(l.v); valida = true; }
-                    else { s = yk; valida = true; }
+                    if (l.u <= 1.95f) { s = yk + alturaTramoIzq(l.v); valida = true; }
+                    else if (l.u >= 2.05f) { s = yk + alturaTramoDer(l.v); valida = true; }
+                    else { s = yk + ESC_SUBE * 0.5f; valida = true; }
                 }
-                else if (l.u >= 0.05f && l.u <= 3.95f && l.v <= 6.95f)
+                else if (l.v <= 6.95f)
                 {
                     s = yk + ESC_SUBE;
                     valida = true;
@@ -77,22 +82,42 @@ inline bool alturaSuelo(const Edificio& e, float x, float z, float y, float& sal
             }
             else
             {
-                s = yk;
-                valida = true;
+                // En el último piso, solo el nivel del piso o la bajada del tramo derecho si está cerca en y
+                if (l.v < ESC_ENTRADA + ESC_TRAMO && l.u >= 2.05f)
+                {
+                    s = yk + alturaTramoDer(l.v) - ESC_SUBE;
+                    valida = true;
+                }
+                else
+                {
+                    s = yk;
+                    valida = true;
+                }
             }
+
             if (!valida) continue;
-            if (s <= y + 0.65f && s >= y - 0.85f && s > mejor)
+
+            float diff = s - y; // positivo = subir, negativo = bajar
+            // Evita teletransportarse hacia arriba en planta baja o huecos sin escalera
+            if (diff > 0.45f) continue;
+            if (diff < -1.85f) continue;
+
+            float score = std::fabs(diff);
+            if (score < mejorScore)
             {
+                mejorScore = score;
                 mejor = s;
                 hay = true;
             }
         }
+
         if (hay)
         {
             salida = mejor;
             return true;
         }
     }
+
     int k = (int)std::floor(y / ALTO_PISO + 0.5f);
     k = std::max(0, std::min(e.nPisos - 1, k));
     salida = k * ALTO_PISO;
@@ -168,13 +193,21 @@ struct Fisica
             {
                 glm::vec2 a = n.aMundo(1.85f, ESC_ENTRADA), b = n.aMundo(2.15f, ESC_ENTRADA + ESC_TRAMO);
                 Colisionador c = { std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y) };
-                // el piso del nucleo solo tiene riel si hay tramos
-                if (p <= e.nPisos - 1) empujar(q, radio, c);
+                empujar(q, radio, c);
+
+                if (p == e.nPisos - 1)
+                {
+                    glm::vec2 va = n.aMundo(0.0f, ESC_ENTRADA), vb = n.aMundo(1.95f, ESC_ENTRADA + 0.15f);
+                    Colisionador baranda = { std::min(va.x, vb.x), std::min(va.y, vb.y), std::max(va.x, vb.x), std::max(va.y, vb.y) };
+                    empujar(q, radio, baranda);
+                }
             }
         }
         float h;
         if (!alturaSuelo(e, q.x, q.y, j.pos.y, h)) return false;
-        j.pos.x = q.x; j.pos.z = q.y; j.pos.y = h;
+        j.pos.x = q.x;
+        j.pos.z = q.y;
+        j.pos.y = h;
         j.piso = std::max(0, std::min(e.nPisos - 1, (int)std::floor(j.pos.y / ALTO_PISO + 0.05f)));
         return true;
     }
