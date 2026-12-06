@@ -73,22 +73,66 @@ struct PostProceso
         if (!activo) return;
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_BLEND);
+
         post.use();
-        post.setInt("escena", 0); post.setInt("brillo", 1);
+        post.setInt("escena", 0);
+        post.setInt("brillo", 1);
         post.setFloat("tiempo", tiempo);
 
-        glBindFramebuffer(GL_FRAMEBUFFER, fboB[0]); glViewport(0, 0, bw, bh); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
+        GLint locTexel = glGetUniformLocation(post.ID, "texel");
 
+        // 0: Extraer brillo HDR en fboB[0] (resolucion bw x bh)
+        glViewport(0, 0, bw, bh);
+        if (locTexel >= 0) glUniform2f(locTexel, 1.0f / (float)bw, 1.0f / (float)bh);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, fboB[0]);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        post.setInt("paso", 0);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, color);
+        dibujarObjeto(r.quad);
+
+        // 1 y 2: Blur gaussiano ping-pong (horizontal -> vertical) en varias pasadas
+        const int iteraciones = 4;
+        bool leerDeCero = true;
+        for (int k = 0; k < iteraciones; k++)
+        {
+            // Blur horizontal (paso = 1)
+            glBindFramebuffer(GL_FRAMEBUFFER, leerDeCero ? fboB[1] : fboB[0]);
+            glClear(GL_COLOR_BUFFER_BIT);
+            post.setInt("paso", 1);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, leerDeCero ? texB[0] : texB[1]);
+            dibujarObjeto(r.quad);
+
+            // Blur vertical (paso = 2)
+            glBindFramebuffer(GL_FRAMEBUFFER, leerDeCero ? fboB[0] : fboB[1]);
+            glClear(GL_COLOR_BUFFER_BIT);
+            post.setInt("paso", 2);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, leerDeCero ? texB[1] : texB[0]);
+            dibujarObjeto(r.quad);
+
+            leerDeCero = true;
+        }
+
+        // 3: Componer escena HDR + bloom difuminado sobre la pantalla
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, anchoPantalla, altoPantalla);
+        if (locTexel >= 0) glUniform2f(locTexel, 1.0f / (float)anchoPantalla, 1.0f / (float)altoPantalla);
         post.setInt("paso", 3);
         post.setFloat("bloomFuerza", bloom);
         post.setFloat("humo", a.humoJugador);
         post.setFloat("dano", a.dano);
         post.setFloat("exposicion", 1.0f);
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, color);
-        glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, texB[0]);
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, color);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, texB[0]);
         dibujarObjeto(r.quad);
+
         glActiveTexture(GL_TEXTURE0);
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_BLEND);
